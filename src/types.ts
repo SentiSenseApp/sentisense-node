@@ -3828,6 +3828,58 @@ export interface SentimentStockRef {
 }
 
 /**
+ * One stock's SentiSense Score shift inside its own sector, from a {@link SentimentSectorRow}'s
+ * `scoreShifts`. `scoreChange7d` compares two averages that end on the same day, the 7-day
+ * average Score minus the 30-day average Score; it is not the change since a week ago.
+ *
+ * The API omits a field rather than sending `null`, so every field is optional.
+ */
+export interface SentimentSectorScoreShift {
+  /** Stock ticker. */
+  ticker?: string;
+  /** Company name. */
+  companyName?: string;
+  /** `"improving"` for a rising Score, `"deteriorating"` for a falling one. */
+  category?: "improving" | "deteriorating" | (string & {});
+  /** The stock's 30-day average SentiSense Score. */
+  score30d?: number;
+  /** Band label for `score30d`. */
+  score30dLabel?: string;
+  /** The stock's 7-day average SentiSense Score. */
+  score7d?: number;
+  /** Band label for `score7d`. */
+  score7dLabel?: string;
+  /** `score7d` minus `score30d`, in Score points. */
+  scoreChange7d?: number;
+  /** Mentions of the stock over the last 7 days. */
+  mentions7d?: number;
+}
+
+/**
+ * One of a sector's most mentioned stocks, from a {@link SentimentSectorRow}'s `mostMentioned`.
+ * A mention count measures attention only and says nothing about direction.
+ *
+ * The API omits a field rather than sending `null`, so every field is optional.
+ */
+export interface SentimentSectorMostMentioned {
+  /** Stock ticker. */
+  ticker?: string;
+  /** Company name. */
+  companyName?: string;
+  /** Mentions of the stock over the last 7 days. */
+  mentions7d?: number;
+  /**
+   * `mentions7d` as a share of the sector's `totalMentions`, from 0 to 1, rounded down to 4
+   * decimals so a sector's shares never add up past 1.
+   */
+  mentionShare?: number;
+  /** The stock's 7-day average SentiSense Score. Omitted when the stock has none. */
+  score7d?: number;
+  /** Band label for `score7d`. Omitted with it. */
+  score7dLabel?: string;
+}
+
+/**
  * One GICS sector on `marketMood.getSentimentSectors()`, read against the market's own
  * news-and-social tone. Compare sectors on `consensusVsMarket`: financial news reads positive as
  * a genre, so `meanSentiment` is bullish for most sectors on most days.
@@ -3870,6 +3922,19 @@ export interface SentimentSectorRow {
   topStock?: SentimentStockRef;
   /** The sector's most bearish member stock. */
   bottomStock?: SentimentStockRef;
+  /**
+   * The sector's own largest SentiSense Score shifts: up to 5 `"improving"` stocks, largest
+   * first, then up to 5 `"deteriorating"`, most negative first. Only stocks that clear the movers
+   * board's mention floor and carry both averaged Scores appear. An empty array means no stock
+   * in the sector qualified that day; absent on a snapshot written before this field existed.
+   */
+  scoreShifts?: SentimentSectorScoreShift[];
+  /**
+   * Up to 5 of the sector's most mentioned stocks over the last 7 days, most mentioned first.
+   * An empty array means no covered stock had a mention; absent on a snapshot written before
+   * this field existed.
+   */
+  mostMentioned?: SentimentSectorMostMentioned[];
 }
 
 /**

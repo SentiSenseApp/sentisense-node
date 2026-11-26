@@ -279,6 +279,8 @@ export type {
   MarketMoodOptions,
   SentimentSectors,
   SentimentSectorRow,
+  SentimentSectorScoreShift,
+  SentimentSectorMostMentioned,
   SentimentStockRef,
   SentimentBreadth,
   SentimentBreadthBucket,

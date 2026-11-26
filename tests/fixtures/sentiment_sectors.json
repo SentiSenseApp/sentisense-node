@@ -25,7 +25,77 @@
       "bottomStock": {
         "ticker": "SMPL",
         "value": -0.5
-      }
+      },
+      "scoreShifts": [
+        {
+          "ticker": "EXMP",
+          "companyName": "Example Energy P Corp",
+          "category": "improving",
+          "score30d": 4.1,
+          "score30dLabel": "Neutral",
+          "score7d": 41.1,
+          "score7dLabel": "Strong Bullish",
+          "scoreChange7d": 37.0,
+          "mentions7d": 628
+        },
+        {
+          "ticker": "ENRG",
+          "companyName": "Energy Demo Corp",
+          "category": "improving",
+          "score30d": 10.2,
+          "score30dLabel": "Slightly Bullish",
+          "score7d": 19.7,
+          "score7dLabel": "Bullish",
+          "scoreChange7d": 9.5,
+          "mentions7d": 148
+        },
+        {
+          "ticker": "SMPL",
+          "companyName": "Sample Energy Corp",
+          "category": "deteriorating",
+          "score30d": 18.0,
+          "score30dLabel": "Bullish",
+          "score7d": -7.5,
+          "score7dLabel": "Slightly Bearish",
+          "scoreChange7d": -25.5,
+          "mentions7d": 512
+        },
+        {
+          "ticker": "OILX",
+          "companyName": "Oil Test Corp",
+          "category": "deteriorating",
+          "score30d": 6.0,
+          "score30dLabel": "Slightly Bullish",
+          "score7d": -3.0,
+          "score7dLabel": "Neutral",
+          "scoreChange7d": -9.0,
+          "mentions7d": 96
+        }
+      ],
+      "mostMentioned": [
+        {
+          "ticker": "EXMP",
+          "companyName": "Example Energy P Corp",
+          "mentions7d": 628,
+          "mentionShare": 0.157,
+          "score7d": 41.1,
+          "score7dLabel": "Strong Bullish"
+        },
+        {
+          "ticker": "SMPL",
+          "companyName": "Sample Energy Corp",
+          "mentions7d": 512,
+          "mentionShare": 0.128,
+          "score7d": -7.5,
+          "score7dLabel": "Slightly Bearish"
+        },
+        {
+          "ticker": "NRGY",
+          "companyName": "Energy Sample Corp",
+          "mentions7d": 328,
+          "mentionShare": 0.082
+        }
+      ]
     },
     {
       "sector": "Consumer Staples",
@@ -47,7 +117,9 @@
       "bottomStock": {
         "ticker": "TSTX",
         "value": -0.4
-      }
+      },
+      "scoreShifts": [],
+      "mostMentioned": []
     }
   ]
 }

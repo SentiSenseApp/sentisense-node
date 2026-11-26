@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.88.0
+
+### Added
+
+- Sector sentiment rows type the sector's own Score shifts and most mentioned stocks.
+  `marketMood.getSentimentSectors()` rows gain `scoreShifts` (`SentimentSectorScoreShift[]`): the
+  sector's largest SentiSense Score shifts, up to 5 `"improving"` stocks (largest first) then up
+  to 5 `"deteriorating"` (most negative first). `scoreChange7d` is the 7-day average Score minus
+  the 30-day average, two windows ending the same day, not the change since a week ago. They
+  also gain `mostMentioned` (`SentimentSectorMostMentioned[]`): up to 5 stocks by mentions over
+  the last 7 days, each with its `mentionShare` of the sector's `totalMentions` and, when it has
+  one, its 7-day Score. A mention count is attention only and says nothing about direction. Each
+  array is empty when nothing qualified, and absent from an older server's response or a
+  snapshot written before the fields existed.
+
 ## 0.87.0
 
 ### Added

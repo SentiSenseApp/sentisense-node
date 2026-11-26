@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 import SentiSense, {
   type SentimentBreadth,
   type SentimentBreadthBucket,
+  type SentimentSectorMostMentioned,
   type SentimentSectorRow,
+  type SentimentSectorScoreShift,
   type SentimentSectors,
   type SentimentStockRef,
 } from "../../src/index.js";
@@ -16,7 +18,9 @@ import SentiSense, {
  *
  * Gated here: the paths and the empty query, every key the wire sends is declared (and every
  * declared key is on the wire), `latest` is typed as the same row as `series` and is the newest
- * entry of it, and the empty shape served before the first snapshot exists.
+ * entry of it, and the empty shape served before the first snapshot exists. A sector row's
+ * `scoreShifts` and `mostMentioned` are empty arrays when nothing qualified and absent on a
+ * snapshot written before they existed.
  */
 
 const mockFetch = vi.fn();
@@ -101,7 +105,30 @@ const SECTOR_ROW_KEYS = {
   totalMentions: true,
   topStock: true,
   bottomStock: true,
+  scoreShifts: true,
+  mostMentioned: true,
 } satisfies Record<keyof SentimentSectorRow, true>;
+
+const SCORE_SHIFT_KEYS = {
+  ticker: true,
+  companyName: true,
+  category: true,
+  score30d: true,
+  score30dLabel: true,
+  score7d: true,
+  score7dLabel: true,
+  scoreChange7d: true,
+  mentions7d: true,
+} satisfies Record<keyof SentimentSectorScoreShift, true>;
+
+const MOST_MENTIONED_KEYS = {
+  ticker: true,
+  companyName: true,
+  mentions7d: true,
+  mentionShare: true,
+  score7d: true,
+  score7dLabel: true,
+} satisfies Record<keyof SentimentSectorMostMentioned, true>;
 
 const STOCK_REF_KEYS = { ticker: true, value: true } satisfies Record<keyof SentimentStockRef, true>;
 
@@ -205,7 +232,91 @@ describe("marketMood.getSentimentSectors", () => {
       expect(sortedKeys(row)).toEqual(sortedKeys(SECTOR_ROW_KEYS));
       expect(sortedKeys(row.topStock!)).toEqual(sortedKeys(STOCK_REF_KEYS));
       expect(sortedKeys(row.bottomStock!)).toEqual(sortedKeys(STOCK_REF_KEYS));
+      for (const shift of row.scoreShifts!) {
+        expect(sortedKeys(shift)).toEqual(sortedKeys(SCORE_SHIFT_KEYS));
+      }
     }
+    // A most-mentioned stock without a 7-day Score omits both Score keys, so check that every
+    // wire key is declared and that the rows together send every declared key.
+    const mentioned = SECTORS.sectors.flatMap((row) => row.mostMentioned!);
+    for (const stock of mentioned) {
+      expect(sortedKeys(MOST_MENTIONED_KEYS)).toEqual(expect.arrayContaining(sortedKeys(stock)));
+    }
+    expect(sortedKeys(Object.assign({}, ...mentioned))).toEqual(sortedKeys(MOST_MENTIONED_KEYS));
+  });
+
+  it("types the sector's own Score shifts and most mentioned stocks", async () => {
+    respond(SECTORS);
+    const result = await client.marketMood.getSentimentSectors();
+    expectTypeOf(result.sectors[0].scoreShifts).toEqualTypeOf<SentimentSectorScoreShift[] | undefined>();
+    expectTypeOf(result.sectors[0].mostMentioned).toEqualTypeOf<
+      SentimentSectorMostMentioned[] | undefined
+    >();
+
+    const [energy] = result.sectors;
+    expect(energy.scoreShifts?.map((s) => [s.ticker, s.category])).toEqual([
+      ["EXMP", "improving"],
+      ["ENRG", "improving"],
+      ["SMPL", "deteriorating"],
+      ["OILX", "deteriorating"],
+    ]);
+    const top = energy.scoreShifts![0];
+    expect([top.score30d, top.score30dLabel]).toEqual([4.1, "Neutral"]);
+    expect([top.score7d, top.score7dLabel]).toEqual([41.1, "Strong Bullish"]);
+    expect([top.scoreChange7d, top.mentions7d]).toEqual([37.0, 628]);
+    expect(energy.mostMentioned?.map((m) => m.ticker)).toEqual(["EXMP", "SMPL", "NRGY"]);
+    expect(energy.mostMentioned![0].mentionShare).toBe(0.157);
+  });
+
+  it("keeps the documented arithmetic on shifts and shares", () => {
+    for (const row of SECTORS.sectors) {
+      for (const s of row.scoreShifts!) {
+        expect(s.scoreChange7d).toBeCloseTo(s.score7d! - s.score30d!, 1);
+      }
+      const improving = row.scoreShifts!.filter((s) => s.category === "improving");
+      const deteriorating = row.scoreShifts!.filter((s) => s.category === "deteriorating");
+      expect(row.scoreShifts).toEqual([...improving, ...deteriorating]);
+      expect(improving.map((s) => s.scoreChange7d)).toEqual(
+        [...improving.map((s) => s.scoreChange7d!)].sort((a, b) => b - a),
+      );
+      expect(deteriorating.map((s) => s.scoreChange7d)).toEqual(
+        [...deteriorating.map((s) => s.scoreChange7d!)].sort((a, b) => a - b),
+      );
+
+      const counts = row.mostMentioned!.map((m) => m.mentions7d!);
+      expect(counts).toEqual([...counts].sort((a, b) => b - a));
+      let shareSum = 0;
+      for (const m of row.mostMentioned!) {
+        expect(m.mentionShare).toBe(Math.floor((m.mentions7d! / row.totalMentions!) * 10000) / 10000);
+        shareSum += m.mentionShare!;
+      }
+      expect(shareSum).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("leaves an empty sector's lists as empty arrays", async () => {
+    respond(SECTORS);
+    const staples = (await client.marketMood.getSentimentSectors()).sectors[1];
+    expect(staples.sector).toBe("Consumer Staples");
+    expect(staples.scoreShifts).toEqual([]);
+    expect(staples.mostMentioned).toEqual([]);
+  });
+
+  it("leaves both lists undefined on a snapshot from before they existed", async () => {
+    const { scoreShifts: _shifts, mostMentioned: _mentioned, ...older } = SECTORS.sectors[0];
+    respond({ ...SECTORS, sectors: [older] });
+    const result = await client.marketMood.getSentimentSectors();
+    expect(result.sectors[0].scoreShifts).toBeUndefined();
+    expect(result.sectors[0].mostMentioned).toBeUndefined();
+    expect(result.sectors[0].meanScore).toBe(SECTORS.sectors[0].meanScore);
+  });
+
+  it("leaves an omitted 7-day Score on a most mentioned stock undefined, never zero", () => {
+    const unscored = SECTORS.sectors[0].mostMentioned![2];
+    expect(unscored.ticker).toBe("NRGY");
+    expect(unscored.score7d).toBeUndefined();
+    expect(unscored.score7dLabel).toBeUndefined();
+    expect(unscored.mentionShare).toBeGreaterThan(0);
   });
 
   it("reads the empty shape served before the first snapshot", async () => {
