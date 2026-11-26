@@ -3849,7 +3849,10 @@ export interface SentimentSectorScoreShift {
   score7d?: number;
   /** Band label for `score7d`. */
   score7dLabel?: string;
-  /** `score7d` minus `score30d`, in Score points. */
+  /**
+   * `score7d` minus `score30d`, in Score points, computed before rounding. The two averages and the
+   * difference are rounded independently, so the printed fields can differ by 0.0001.
+   */
   scoreChange7d?: number;
   /** Mentions of the stock over the last 7 days. */
   mentions7d?: number;
