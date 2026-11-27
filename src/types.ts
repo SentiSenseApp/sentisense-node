@@ -3,12 +3,33 @@
 export interface SentiSenseOptions {
   /**
    * Sent as `X-SentiSense-API-Key`. When omitted or empty, the `SENTISENSE_API_KEY`
-   * environment variable is used where a process environment exists. Pass `null` to send no key.
+   * environment variable is used where a process environment exists. When neither gives a key,
+   * the constructor throws an `AuthenticationError`. Pass `null` to send no key on purpose.
    */
   apiKey?: string | null;
   baseUrl?: string;
+  /** Milliseconds to wait for each response. Default 30000. */
   timeout?: number;
+  /**
+   * Retries for the per-minute 429, server errors, dropped connections and timeouts, with
+   * backoff. Default 3. Set 0 to handle them yourself.
+   */
   maxRetries?: number;
+  /**
+   * The `fetch` to send requests with, in place of the global one. Use it to go through a
+   * proxy, or to add logging or tests. It receives the full URL and a {@link FetchRequestInit},
+   * and returns a response; the global `fetch` and undici's both fit as they are.
+   *
+   * Node's built-in `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set on a
+   * Node version that supports it. Otherwise pass undici's `fetch` with a proxy agent:
+   *
+   * ```ts
+   * import { fetch, EnvHttpProxyAgent } from "undici";
+   * const dispatcher = new EnvHttpProxyAgent(); // reads HTTPS_PROXY and NO_PROXY
+   * const client = new SentiSense({ fetch: (url, init) => fetch(url, { ...init, dispatcher }) });
+   * ```
+   */
+  fetch?: FetchFunction;
   /**
    * Extra token appended to the `User-Agent`, after `sentisense-node/{version}`.
    *
@@ -21,6 +42,36 @@ export interface SentiSenseOptions {
    */
   userAgentSuffix?: string;
 }
+
+/** The request the client hands to its `fetch`: always a plain object of these four fields. */
+export interface FetchRequestInit {
+  method: string;
+  headers: Record<string, string>;
+  /** The JSON body of a POST; `undefined` on a GET. */
+  body?: string;
+  /** Aborted when the client's `timeout` passes. */
+  signal: AbortSignal;
+}
+
+/**
+ * The parts of a `Response` the client reads. A standard `Response` has them all; they are
+ * listed so a `fetch` with its own `Response` type (undici's, for one) fits without a cast.
+ */
+export interface FetchResponse {
+  readonly status: number;
+  readonly ok: boolean;
+  readonly statusText: string;
+  readonly headers: { get(name: string): string | null };
+  readonly body?: { cancel(reason?: unknown): Promise<void> } | null;
+  json(): Promise<unknown>;
+  clone(): FetchResponse;
+}
+
+/**
+ * The `fetch` the client calls: the full URL and a {@link FetchRequestInit} in, a response out.
+ * The global `fetch` fits, and so do undici's and wrappers around either.
+ */
+export type FetchFunction = (url: string, init: FetchRequestInit) => Promise<FetchResponse>;
 
 // ── Stocks ──────────────────────────────────────────────────
 

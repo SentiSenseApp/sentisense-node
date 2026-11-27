@@ -56,6 +56,12 @@ export class SentiSenseError extends Error {
   status?: number;
   code?: string;
   /**
+   * The error behind this one, when there is one: on a {@link NetworkError}, the error `fetch`
+   * threw, whose own `cause` holds the system error (`ENOTFOUND`, `ECONNREFUSED`, a proxy
+   * refusal). Declared here so it types on every Node and TypeScript target.
+   */
+  cause?: unknown;
+  /**
    * The parsed JSON body of the error response, so fields beyond `code` and `message` are
    * readable: a 404's `suggestions` and `coverage` block (`coverage.didYouMean`,
    * `coverage.coveredTickersUrl`), a free key's 429 `upgrade` block, a fund's `seeInstead`.
@@ -74,8 +80,12 @@ export class SentiSenseError extends Error {
   }
 }
 
+/**
+ * A 401 or 403: the key is missing or wrong. Also thrown by the constructor, with no `status`,
+ * when no key was passed and `SENTISENSE_API_KEY` is not set.
+ */
 export class AuthenticationError extends SentiSenseError {
-  constructor(message: string, status: number, code?: string, body?: ErrorBody) {
+  constructor(message: string, status?: number, code?: string, body?: ErrorBody) {
     super(message, status, code, body);
     this.name = "AuthenticationError";
   }
@@ -149,6 +159,35 @@ export class TemporarilyUnavailableError extends SentiSenseError {
     super(message, 503, code, body);
     this.name = "TemporarilyUnavailableError";
     this.retryAfter = retryAfter;
+  }
+}
+
+/**
+ * No HTTP response arrived: a DNS failure, a refused or dropped connection, a proxy that refused
+ * the tunnel, a TLS failure, or no answer within `timeout`. The client retries these up to
+ * `maxRetries` times with backoff, as it does a server error, before throwing.
+ *
+ * `status` is `undefined`, because no response arrived. `code` names the failure, with the same
+ * values as the Python SDK: `"timeout"` when no response arrived in time (the client's
+ * `timeout`, or fetch's own connect, header or body timeout), `"proxy_error"` when a proxy
+ * refused the tunnel, `"ssl_error"` for a TLS failure, the system error name when there is one
+ * (`"ENOTFOUND"` for a DNS failure, `"ECONNREFUSED"`, `"ECONNRESET"`), and `"network_error"`
+ * otherwise. `message` carries the underlying reason, and `cause` is the error `fetch` threw, with
+ * fetch's own code (such as `UND_ERR_SOCKET` or a certificate code) further down its chain.
+ */
+export class NetworkError extends SentiSenseError {
+  constructor(message: string, code: string, cause?: unknown) {
+    super(message, undefined, code);
+    this.name = "NetworkError";
+    if (cause !== undefined) {
+      // Non-enumerable, like the `cause` a native Error takes in its options.
+      Object.defineProperty(this, "cause", {
+        value: cause,
+        writable: true,
+        configurable: true,
+        enumerable: false,
+      });
+    }
   }
 }
 

@@ -96,12 +96,18 @@ export {
   DeepHistoryUnavailableError,
   RateLimitError,
   TemporarilyUnavailableError,
+  NetworkError,
   APIError,
 } from "./errors.js";
 export type { ErrorBody } from "./errors.js";
 
+export type { HealthStatus } from "./client.js";
+
 export type {
   SentiSenseOptions,
+  FetchFunction,
+  FetchRequestInit,
+  FetchResponse,
   Insight,
   InsightPreviewResponse,
   LockedInsight,

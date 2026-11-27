@@ -39,7 +39,7 @@ function errorResponse(
 
 describe("SentiSense client", () => {
   it("constructs with defaults", () => {
-    const client = new SentiSense();
+    const client = new SentiSense({ apiKey: "ssk_test" });
     expect(client).toBeDefined();
     expect(client.stocks).toBeDefined();
     expect(client.documents).toBeDefined();
@@ -61,10 +61,10 @@ describe("SentiSense client", () => {
     expect(init.headers["X-SentiSense-API-Key"]).toBe("ssk_test_123");
   });
 
-  it("omits API key header when not provided", async () => {
+  it("omits API key header for apiKey: null", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse(["AAPL"]));
 
-    const client = new SentiSense();
+    const client = new SentiSense({ apiKey: null });
     await client.stocks.list();
 
     const [, init] = mockFetch.mock.calls[0];
@@ -74,7 +74,7 @@ describe("SentiSense client", () => {
   it("uses custom base URL", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse(["AAPL"]));
 
-    const client = new SentiSense({ baseUrl: "https://custom.example.com/" });
+    const client = new SentiSense({ apiKey: "ssk_test", baseUrl: "https://custom.example.com/" });
     await client.stocks.list();
 
     const [url] = mockFetch.mock.calls[0];
@@ -84,7 +84,7 @@ describe("SentiSense client", () => {
   it("sets User-Agent header in Node.js", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse(["AAPL"]));
 
-    const client = new SentiSense();
+    const client = new SentiSense({ apiKey: "ssk_test" });
     await client.stocks.list();
 
     const [, init] = mockFetch.mock.calls[0];
@@ -94,7 +94,7 @@ describe("SentiSense client", () => {
   it("appends userAgentSuffix to the User-Agent", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse(["AAPL"]));
 
-    const client = new SentiSense({ userAgentSuffix: "my-bot/1.4 agent/research-desk" });
+    const client = new SentiSense({ apiKey: "ssk_test", userAgentSuffix: "my-bot/1.4 agent/research-desk" });
     await client.stocks.list();
 
     const [, init] = mockFetch.mock.calls[0];
@@ -106,7 +106,7 @@ describe("SentiSense client", () => {
   it("appends userAgentSuffix on POST requests too", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ results: [], matched: 0, limit: 100 }));
 
-    const client = new SentiSense({ userAgentSuffix: "my-bot/1.4" });
+    const client = new SentiSense({ apiKey: "ssk_test", userAgentSuffix: "my-bot/1.4" });
     await client.screener.run({ plan: { filters: [] } });
 
     const [, init] = mockFetch.mock.calls[0];
@@ -116,7 +116,7 @@ describe("SentiSense client", () => {
   it("ignores an empty userAgentSuffix", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse(["AAPL"]));
 
-    const client = new SentiSense({ userAgentSuffix: "   " });
+    const client = new SentiSense({ apiKey: "ssk_test", userAgentSuffix: "   " });
     await client.stocks.list();
 
     const [, init] = mockFetch.mock.calls[0];
@@ -126,7 +126,7 @@ describe("SentiSense client", () => {
   it("collapses newlines in userAgentSuffix so it cannot end the header block", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse(["AAPL"]));
 
-    const client = new SentiSense({ userAgentSuffix: "my-bot/1.4\r\nX-Injected: yes" });
+    const client = new SentiSense({ apiKey: "ssk_test", userAgentSuffix: "my-bot/1.4\r\nX-Injected: yes" });
     await client.stocks.list();
 
     const [, init] = mockFetch.mock.calls[0];
@@ -159,7 +159,7 @@ describe("error handling", () => {
   it("throws NotFoundError on 404", async () => {
     mockFetch.mockResolvedValueOnce(errorResponse(404, { message: "Not found" }));
 
-    const client = new SentiSense();
+    const client = new SentiSense({ apiKey: "ssk_test" });
     await expect(client.stocks.getProfile("INVALID")).rejects.toThrow(NotFoundError);
   });
 
@@ -175,7 +175,7 @@ describe("error handling", () => {
   it("throws APIError on other errors", async () => {
     mockFetch.mockResolvedValueOnce(errorResponse(500, { message: "Internal error" }));
 
-    const client = new SentiSense({ maxRetries: 0 });
+    const client = new SentiSense({ apiKey: "ssk_test", maxRetries: 0 });
     await expect(client.stocks.list()).rejects.toThrow(APIError);
   });
 
@@ -184,7 +184,7 @@ describe("error handling", () => {
       errorResponse(429, { error: "quota_exceeded", message: "Slow down" }),
     );
 
-    const client = new SentiSense({ maxRetries: 0 });
+    const client = new SentiSense({ apiKey: "ssk_test", maxRetries: 0 });
     try {
       await client.stocks.list();
       expect.unreachable("should have thrown");
@@ -200,7 +200,7 @@ describe("error handling", () => {
   it("throws SentiSenseError on network failure", async () => {
     mockFetch.mockRejectedValueOnce(new TypeError("fetch failed"));
 
-    const client = new SentiSense();
+    const client = new SentiSense({ apiKey: "ssk_test", maxRetries: 0 });
     await expect(client.stocks.list()).rejects.toThrow(SentiSenseError);
   });
 
@@ -211,7 +211,7 @@ describe("error handling", () => {
       }),
     );
 
-    const client = new SentiSense({ timeout: 1 });
+    const client = new SentiSense({ apiKey: "ssk_test", timeout: 1, maxRetries: 0 });
     await expect(client.stocks.list()).rejects.toThrow(SentiSenseError);
   });
 });
@@ -509,8 +509,29 @@ describe("API key from the environment", () => {
     expect(await sentKey(new SentiSense({ apiKey: null }))).toBeUndefined();
   });
 
-  it("constructs without a key and names the variable and URL on a 401", async () => {
-    const client = new SentiSense({ maxRetries: 0 });
+  it("refuses to construct without a key, naming the variable and URL", () => {
+    let err: unknown;
+    try {
+      new SentiSense();
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(AuthenticationError);
+    expect(err).toBeInstanceOf(SentiSenseError);
+    expect((err as AuthenticationError).status).toBeUndefined();
+    expect((err as Error).message).toContain("SENTISENSE_API_KEY");
+    expect((err as Error).message).toContain("https://app.sentisense.ai/get-api-key");
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("refuses an empty or whitespace key from the environment too", () => {
+    vi.stubEnv("SENTISENSE_API_KEY", "   ");
+    expect(() => new SentiSense()).toThrow(AuthenticationError);
+    expect(() => new SentiSense({ apiKey: "" })).toThrow(AuthenticationError);
+  });
+
+  it("builds a keyless client for apiKey: null and names the variable and URL on a 401", async () => {
+    const client = new SentiSense({ apiKey: null, maxRetries: 0 });
     mockFetch.mockResolvedValueOnce(errorResponse(401, { message: "Unauthorized" }));
     const err = await client.stocks.list().catch((e) => e);
     expect(err).toBeInstanceOf(AuthenticationError);
@@ -525,20 +546,21 @@ describe("API key from the environment", () => {
     expect(err.message).toBe("Unauthorized");
   });
 
-  it("does not crash when process is undefined", async () => {
+  it("does not crash when process is undefined: it reads no key and says so", async () => {
     vi.stubEnv("SENTISENSE_API_KEY", "ssk_from_env");
     const realProcess = globalThis.process;
     vi.stubGlobal("process", undefined);
-    let client: SentiSense;
+    let err: unknown;
     try {
-      client = new SentiSense();
+      new SentiSense();
+    } catch (e) {
+      err = e;
     } finally {
       vi.stubGlobal("process", realProcess);
     }
-    mockFetch.mockResolvedValueOnce(jsonResponse(["AAPL"]));
-    await client.stocks.list();
-    const [, init] = mockFetch.mock.calls[0];
-    expect(init.headers["X-SentiSense-API-Key"]).toBeUndefined();
+    // No environment to read, so no key: the constructor says so instead of crashing.
+    expect(err).toBeInstanceOf(AuthenticationError);
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 });
 
@@ -675,7 +697,7 @@ describe("error.body", () => {
     expect(array.body).toBeUndefined();
 
     mockFetch.mockRejectedValueOnce(new TypeError("fetch failed"));
-    const network = await thrown(new SentiSense({ apiKey: "ssk_test" }).stocks.list());
+    const network = await thrown(new SentiSense({ apiKey: "ssk_test", maxRetries: 0 }).stocks.list());
     expect(network.body).toBeUndefined();
   });
 

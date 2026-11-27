@@ -2,6 +2,7 @@ import {
   APIError,
   AuthenticationError,
   DeepHistoryUnavailableError,
+  NetworkError,
   NotFoundError,
   RateLimitError,
   SentiSenseError,
@@ -27,7 +28,7 @@ import { Screener } from "./resources/screener.js";
 import { Stocks } from "./resources/stocks.js";
 import { Indexes } from "./resources/indexes.js";
 import { Trackers } from "./resources/trackers.js";
-import type { SentiSenseOptions } from "./types.js";
+import type { FetchFunction, SentiSenseOptions } from "./types.js";
 import { VERSION } from "./version.js";
 
 const DEFAULT_BASE_URL = "https://app.sentisense.ai";
@@ -108,6 +109,119 @@ async function readErrorBody(response: Response): Promise<ErrorBody | undefined>
   }
 }
 
+/**
+ * The errors behind a failed fetch, outermost first. Undici puts the real reason in `cause`
+ * (sometimes two levels down), and a connection refused on every address arrives as an
+ * AggregateError whose first member names it.
+ */
+function causeChain(error: unknown): unknown[] {
+  const chain: unknown[] = [];
+  let current: unknown = error;
+  while (current !== undefined && current !== null && chain.length < 8 && !chain.includes(current)) {
+    chain.push(current);
+    const next = (current as { cause?: unknown }).cause;
+    if (next !== undefined && next !== null) {
+      current = next;
+      continue;
+    }
+    const members = (current as { errors?: unknown }).errors;
+    current = Array.isArray(members) && members.length > 0 ? members[0] : undefined;
+  }
+  return chain;
+}
+
+/**
+ * Whether an error thrown while sending a request or reading its body means no usable response
+ * arrived: a timeout, or a network failure (`fetch` rejects those with a TypeError, and undici
+ * and node-fetch attach a cause or a system code). A SyntaxError from a body that is not JSON,
+ * or a TypeError with neither, such as an invalid header value, is not one, and retrying it
+ * cannot help.
+ */
+function isNetworkFailure(error: unknown, timedOut: boolean): boolean {
+  if (timedOut) return true;
+  if (!(error instanceof Error) || error instanceof SyntaxError) return false;
+  if (error.name === "AbortError") return true;
+  // Undici and node-fetch name every network failure with a string code somewhere down the
+  // chain (ENOTFOUND, ECONNREFUSED, UND_ERR_SOCKET, ...).
+  if (causeChain(error).some((link) => typeof (link as { code?: unknown }).code === "string" &&
+    (link as { code: string }).code !== "")) {
+    return true;
+  }
+  // A cause with no code is fetch refusing to send the request at all ("bad port",
+  // "unknown scheme"): a configuration mistake that retrying cannot fix.
+  const cause = (error as { cause?: unknown }).cause;
+  if (cause !== undefined && cause !== null) return false;
+  // Browsers reject a network failure with a bare TypeError and no cause.
+  return error instanceof TypeError && /fetch|network|load failed|terminated/i.test(error.message);
+}
+
+const TIMEOUT_CODES = new Set([
+  "ETIMEDOUT",
+  "ERR_SOCKET_CONNECTION_TIMEOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+]);
+const TLS_CODE = /^(ERR_SSL_|ERR_TLS_|CERT_|UNABLE_TO_|SELF_SIGNED_|DEPTH_ZERO_|HOSTNAME_MISMATCH)/;
+
+/**
+ * The `code` a NetworkError carries, in the vocabulary both SDKs share: `"timeout"`,
+ * `"proxy_error"`, `"ssl_error"`, a system error name (`"ENOTFOUND"`, `"ECONNREFUSED"`,
+ * `"ECONNRESET"`, ...), else `"network_error"`. Fetch's own codes (UND_ERR_*) stay in the
+ * message and in `cause`.
+ */
+function networkCode(raw: string | undefined, reason: string): string {
+  if (/^Proxy response \(\d+\)/.test(reason)) return "proxy_error";
+  if (raw === undefined) return "network_error";
+  if (TIMEOUT_CODES.has(raw)) return "timeout";
+  if (TLS_CODE.test(raw)) return "ssl_error";
+  // System error names (ENOTFOUND, ECONNREFUSED); Node's own ERR_* codes are not among them.
+  if (/^E(?!RR_)[A-Z0-9_]+$/.test(raw)) return raw;
+  return "network_error";
+}
+
+/** The deepest reason and code behind a network failure, for the error's message and `code`. */
+function describeNetworkFailure(error: unknown): { reason: string; code: string } {
+  const chain = causeChain(error);
+  let reason = "";
+  let code: string | undefined;
+  // The outermost error is fetch's own "fetch failed"; what went wrong is further down.
+  for (const link of chain.length > 1 ? chain.slice(1) : chain) {
+    const { message, code: linkCode } = link as { message?: unknown; code?: unknown };
+    if (typeof message === "string" && message.trim() !== "") reason = message.trim();
+    if (typeof linkCode === "string" && linkCode !== "") code = linkCode;
+  }
+  if (reason === "") {
+    const top = chain[0] as { message?: unknown } | undefined;
+    reason = typeof top?.message === "string" && top.message !== "" ? top.message : String(error);
+  }
+  return { reason, code: networkCode(code, reason) };
+}
+
+/**
+ * A pointer for the most common corporate-network failure: `HTTPS_PROXY` is set, but Node's
+ * built-in fetch does not read it. Empty when it does not apply.
+ */
+function proxyHint(usingGlobalFetch: boolean): string {
+  if (!usingGlobalFetch) return "";
+  try {
+    if (typeof process === "undefined" || !process.env || !process.versions?.node) return "";
+    const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+    if (!proxy || process.env.NODE_USE_ENV_PROXY === "1") return "";
+    return (
+      " HTTPS_PROXY is set, but Node's built-in fetch ignores it unless NODE_USE_ENV_PROXY=1;" +
+      " or pass a proxy-aware fetch in the `fetch` option."
+    );
+  } catch {
+    return "";
+  }
+}
+
+/** Exponential backoff with jitter, for server errors and network failures. */
+function backoffMs(attempt: number): number {
+  return Math.min(BASE_DELAY_MS * Math.pow(2, attempt), MAX_DELAY_MS) + Math.random() * 1000;
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -117,6 +231,10 @@ export interface APIClient {
   get<T = unknown>(path: string, params?: object): Promise<T>;
   post<T = unknown>(path: string, body: unknown, extraHeaders?: Record<string, string>): Promise<T>;
 }
+
+const MISSING_KEY_MESSAGE =
+  "No API key provided. Pass apiKey to new SentiSense() or set the SENTISENSE_API_KEY " +
+  "environment variable. Get a free key at https://app.sentisense.ai/get-api-key";
 
 const MISSING_KEY_HINT =
   "(No API key was sent. Set the SENTISENSE_API_KEY environment variable or pass apiKey; " +
@@ -141,12 +259,48 @@ function resolveApiKey(explicit: string | null | undefined): string | undefined 
   return undefined;
 }
 
+/** What {@link SentiSense.health} found: whether the API answered and took the key. */
+export interface HealthStatus {
+  /** The API answered and accepted the key. */
+  ok: boolean;
+  /**
+   * An HTTP response arrived, whatever its status. `false` means the request never got one:
+   * see `error` for the reason (DNS, refused connection, proxy, TLS or timeout).
+   */
+  reachable: boolean;
+  /**
+   * `true` when the API accepted the key, `false` when it refused it (401 or 403), and `null`
+   * when the response says nothing about the key: no response, a 429, or a server error.
+   */
+  keyValid: boolean | null;
+  /** The HTTP status of the response, or `null` when none arrived. */
+  status: number | null;
+  /** Milliseconds from sending the request to the response or the failure. */
+  latencyMs: number;
+  /**
+   * The error the same request would have thrown from any other method, such as a
+   * `NetworkError` or an `AuthenticationError`; `null` when `ok`.
+   */
+  error: SentiSenseError | null;
+}
+
+interface RequestOptions {
+  params?: object;
+  body?: unknown;
+  extraHeaders?: Record<string, string>;
+  /** Overrides the client's `maxRetries` for this request. */
+  maxRetries?: number;
+  /** Called with the status of every response that arrives. */
+  onStatus?: (status: number) => void;
+}
+
 export class SentiSense implements APIClient {
   private baseUrl: string;
   private apiKey: string | undefined;
   private timeout: number;
   private maxRetries: number;
   private userAgent: string;
+  private customFetch: FetchFunction | undefined;
 
   readonly stocks: Stocks;
   readonly documents: Documents;
@@ -170,6 +324,12 @@ export class SentiSense implements APIClient {
 
   constructor(options: SentiSenseOptions = {}) {
     this.apiKey = resolveApiKey(options.apiKey);
+    if (this.apiKey === undefined && options.apiKey !== null) {
+      // Fail here, where the fix is obvious, rather than on the first call. `null` still
+      // builds a client that sends no key, for callers who mean it.
+      throw new AuthenticationError(MISSING_KEY_MESSAGE);
+    }
+    this.customFetch = options.fetch;
     this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
     this.timeout = options.timeout ?? DEFAULT_TIMEOUT;
     this.maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
@@ -201,12 +361,68 @@ export class SentiSense implements APIClient {
     this.options = new Options(this);
   }
 
+  /**
+   * Check that the API answers and accepts this client's key, without throwing.
+   *
+   * Sends one request, with no retries, to `GET /api/v1`, the API's key check, using this
+   * client's key, base URL, `fetch` and timeout, and reports what happened:
+   *
+   * ```ts
+   * const status = await client.health();
+   * if (!status.ok) console.error(status.error?.message);
+   * ```
+   *
+   * The call does not count toward the monthly allowance; the per-minute limit still applies.
+   */
+  async health(): Promise<HealthStatus> {
+    const started = Date.now();
+    let status: number | null = null;
+    try {
+      await this.request("GET", "/api/v1", {
+        maxRetries: 0,
+        onStatus: (code) => {
+          status = code;
+        },
+      });
+      return { ok: true, reachable: true, keyValid: true, status, latencyMs: Date.now() - started, error: null };
+    } catch (error) {
+      const latencyMs = Date.now() - started;
+      const failure =
+        error instanceof SentiSenseError
+          ? error
+          : new SentiSenseError(error instanceof Error ? error.message : String(error));
+      return {
+        ok: false,
+        reachable: status !== null,
+        // With no key sent (apiKey: null) a 401 says nothing about a key.
+        keyValid: failure instanceof AuthenticationError && status !== null && this.apiKey ? false : null,
+        status,
+        latencyMs,
+        error: failure,
+      };
+    }
+  }
+
   /** @internal */
   async get<T = unknown>(path: string, params?: object): Promise<T> {
-    const url = this.buildUrl(path, params);
+    return this.request<T>("GET", path, { params });
+  }
+
+  /** @internal */
+  async post<T = unknown>(path: string, body: unknown, extraHeaders?: Record<string, string>): Promise<T> {
+    return this.request<T>("POST", path, { body, extraHeaders });
+  }
+
+  private async request<T>(method: "GET" | "POST", path: string, options: RequestOptions): Promise<T> {
+    const url = this.buildUrl(path, options.params);
+    // Caller headers first, so they can never replace the key, content type or User-Agent below.
     const headers: Record<string, string> = {
+      ...options.extraHeaders,
       "Accept": "application/json",
     };
+    if (method === "POST") {
+      headers["Content-Type"] = "application/json";
+    }
 
     if (this.apiKey) {
       headers["X-SentiSense-API-Key"] = this.apiKey;
@@ -217,9 +433,13 @@ export class SentiSense implements APIClient {
       headers["User-Agent"] = this.userAgent;
     }
 
+    const body = method === "POST" ? JSON.stringify(options.body) : undefined;
+    const maxRetries = options.maxRetries ?? this.maxRetries;
+    // Looked up per request, not at construction, so a fetch installed later is used.
+    const fetchImpl: FetchFunction = this.customFetch ?? ((input, init) => fetch(input, init));
     let delayMs = 0;
 
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (delayMs > 0) {
         await sleep(delayMs);
         delayMs = 0;
@@ -229,24 +449,28 @@ export class SentiSense implements APIClient {
       const timer = setTimeout(() => controller.abort(), this.timeout);
 
       try {
-        const response = await fetch(url, {
-          method: "GET",
+        // The option is typed loosely so other fetch implementations fit; what comes back is
+        // read as a standard Response.
+        const response = (await fetchImpl(url, {
+          method,
           headers,
+          body,
           signal: controller.signal,
-        });
+        })) as unknown as Response;
+        options.onStatus?.(response.status);
 
         // 202 means a deep chart range is still being built server-side. It is a 2xx, so
         // without this it would fall through and return an empty array: the caller would
         // see "no data" rather than "not ready yet", which is the exact confusion the
         // status code exists to prevent. Retry honouring Retry-After, then surface it.
-        if (response.status === 202) {
+        if (method === "GET" && response.status === 202) {
           const waitSeconds = retryAfterSeconds(
             response.headers.get("Retry-After"),
             DEEP_HISTORY_FALLBACK_WAIT_S,
             MAX_DEEP_HISTORY_WAIT_S,
           );
           try { await response.body?.cancel(); } catch { /* ignore */ }
-          if (attempt < this.maxRetries) {
+          if (attempt < maxRetries) {
             delayMs = waitSeconds * 1000;
             continue;
           }
@@ -263,7 +487,7 @@ export class SentiSense implements APIClient {
             await this.handleErrorResponse(response);
           }
           const isRetryable = response.status === 429 || response.status >= 500;
-          if (isRetryable && attempt < this.maxRetries) {
+          if (isRetryable && attempt < maxRetries) {
             if (response.status === 429 || response.status === 503) {
               // 503 carries Retry-After for the same reason 429 does: the server knows when
               // it will have capacity and we do not. Backing off on our own guess would
@@ -276,18 +500,18 @@ export class SentiSense implements APIClient {
               if (requestedS > MAX_RATE_LIMIT_WAIT_S) {
                 // Retrying early would spend another request against a server that just told
                 // us it is not ready. Hand the caller the figure so it can resume later.
-                const body = await readErrorBody(response);
+                const errorBody = await readErrorBody(response);
                 throw new TemporarilyUnavailableError(
                   `Server asked for a ${Math.round(requestedS)}s wait, longer than this ` +
                     `client's ${MAX_RATE_LIMIT_WAIT_S}s budget`,
                   requestedS,
                   undefined,
-                  body,
+                  errorBody,
                 );
               }
               delayMs = requestedS * 1000;
             } else {
-              delayMs = Math.min(BASE_DELAY_MS * Math.pow(2, attempt), MAX_DELAY_MS) + Math.random() * 1000;
+              delayMs = backoffMs(attempt);
             }
             try { await response.body?.cancel(); } catch { /* ignore */ }
             continue;
@@ -298,12 +522,18 @@ export class SentiSense implements APIClient {
         return (await response.json()) as T;
       } catch (error) {
         if (error instanceof SentiSenseError) throw error;
-        if (error instanceof Error && error.name === "AbortError") {
-          throw new SentiSenseError(`Request timed out after ${this.timeout}ms`);
+        if (!isNetworkFailure(error, controller.signal.aborted)) {
+          // A body that is not JSON, or a request fetch refused to build: retrying cannot help.
+          throw this.requestError(error);
         }
-        throw new SentiSenseError(
-          error instanceof Error ? error.message : "Unknown error",
-        );
+        // No usable response arrived (DNS, refused or dropped connection, proxy, TLS,
+        // timeout). Retry with the same backoff as a server error, then throw it with the
+        // reason fetch buried in its cause.
+        if (attempt < maxRetries) {
+          delayMs = backoffMs(attempt);
+          continue;
+        }
+        throw this.networkError(error, url, controller.signal.aborted, attempt + 1);
       } finally {
         clearTimeout(timer);
       }
@@ -312,51 +542,37 @@ export class SentiSense implements APIClient {
     throw new SentiSenseError("All retries exhausted");
   }
 
-  /** @internal */
-  async post<T = unknown>(path: string, body: unknown, extraHeaders?: Record<string, string>): Promise<T> {
-    const url = this.buildUrl(path);
-    // Caller headers first, so they can never replace the key, content type or User-Agent below.
-    const headers: Record<string, string> = {
-      ...extraHeaders,
-      "Accept": "application/json",
-      "Content-Type": "application/json",
-    };
+  /** A failure that is not a network one, with the reason fetch put in its cause, if any. */
+  private requestError(error: unknown): SentiSenseError {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    const chain = causeChain(error);
+    const deepest = chain.length > 1 ? (chain[chain.length - 1] as { message?: unknown }).message : undefined;
+    const failure = new SentiSenseError(
+      typeof deepest === "string" && deepest !== "" && deepest !== message ? `${message}: ${deepest}` : message,
+    );
+    if (chain.length > 1) failure.cause = error;
+    return failure;
+  }
 
-    if (this.apiKey) {
-      headers["X-SentiSense-API-Key"] = this.apiKey;
-    }
-
-    if (typeof process !== "undefined" && process.versions?.node) {
-      headers["User-Agent"] = this.userAgent;
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeout);
-
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-
-      if (!response.ok) {
-        await this.handleErrorResponse(response);
-      }
-
-      return (await response.json()) as T;
-    } catch (error) {
-      if (error instanceof SentiSenseError) throw error;
-      if (error instanceof Error && error.name === "AbortError") {
-        throw new SentiSenseError(`Request timed out after ${this.timeout}ms`);
-      }
-      throw new SentiSenseError(
-        error instanceof Error ? error.message : "Unknown error",
+  private networkError(error: unknown, url: string, timedOut: boolean, attempts: number): NetworkError {
+    const host = new URL(url).host;
+    const tries = attempts > 1 ? ` (gave up after ${attempts} attempts)` : "";
+    const isTimeout = timedOut || (error instanceof Error && error.name === "AbortError");
+    if (isTimeout) {
+      return new NetworkError(
+        `Request to ${host} timed out after ${this.timeout}ms${tries}`,
+        "timeout",
+        error,
       );
-    } finally {
-      clearTimeout(timer);
     }
+    const { reason, code } = describeNetworkFailure(error);
+    const hint = proxyHint(this.customFetch === undefined);
+    const message = `Could not reach ${host}: ${reason}${tries}`;
+    return new NetworkError(
+      hint ? `${message}${/[.!?]$/.test(message) ? "" : "."}${hint}` : message,
+      code,
+      error,
+    );
   }
 
   private buildUrl(path: string, params?: object): string {

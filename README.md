@@ -110,13 +110,31 @@ const client = new SentiSense({ timeout: 30000, maxRetries: 3 });
 
 | Option | Default | What it does |
 |--------|---------|--------------|
-| `apiKey` | `SENTISENSE_API_KEY` | Your key, sent as the `X-SentiSense-API-Key` header |
+| `apiKey` | `SENTISENSE_API_KEY` | Your key, sent as the `X-SentiSense-API-Key` header. With neither, the constructor throws an `AuthenticationError` |
 | `baseUrl` | `https://app.sentisense.ai` | Change it only to point at another host |
 | `timeout` | `30000` | Milliseconds per request |
-| `maxRetries` | `3` | Retries for the per-minute 429 and server errors. Set `0` to handle them yourself |
+| `maxRetries` | `3` | Retries for the per-minute 429, server errors, dropped connections and timeouts. Set `0` to handle them yourself |
+| `fetch` | global `fetch` | The `fetch` to send requests with, for a proxy, logging or tests |
 | `userAgentSuffix` | none | Added to the User-Agent, such as `"my-bot/1.4"`, so your traffic is easy to spot in logs (Node only) |
 
 Keep the key in the environment rather than in your code, so it never lands in git.
+
+Behind a corporate proxy: Node's built-in `fetch` ignores `HTTPS_PROXY` unless you run with `NODE_USE_ENV_PROXY=1` on a Node version that supports it. Otherwise pass undici's `fetch` with a proxy agent:
+
+```typescript
+import { fetch, EnvHttpProxyAgent } from "undici";
+
+const dispatcher = new EnvHttpProxyAgent(); // reads HTTPS_PROXY and NO_PROXY
+const client = new SentiSense({ fetch: (url, init) => fetch(url, { ...init, dispatcher }) });
+```
+
+To check a new setup before anything else, `client.health()` makes one request and reports what happened instead of throwing:
+
+```typescript
+const status = await client.health();
+console.log(status.ok, status.reachable, status.keyValid, status.latencyMs);
+if (!status.ok) console.log(status.error?.message); // the DNS, connection, proxy or key problem, in words
+```
 
 ## Response shapes
 
@@ -446,13 +464,14 @@ client.kb.searchEntities("Tesla", { type: "company", limit: 5 }) // turn a name 
 ## Error handling
 
 ```typescript
-import SentiSense, { NotFoundError, RateLimitError } from "sentisense";
+import SentiSense, { NetworkError, NotFoundError, RateLimitError } from "sentisense";
 
 try {
   const price = await client.stocks.getPrice("AAPL");
 } catch (error) {
   if (error instanceof NotFoundError) console.log("Not covered:", error.code);
   else if (error instanceof RateLimitError) console.log(error.message);
+  else if (error instanceof NetworkError) console.log("Could not reach the API:", error.code, error.message);
 }
 ```
 
@@ -463,6 +482,7 @@ try {
 | `RateLimitError` | 429 | The per-minute limit (`retryAfter`) or the monthly allowance (`code: "quota_exceeded"`) |
 | `DeepHistoryUnavailableError` | 202 | A `10Y` or `MAX` chart is still being built. Try again shortly |
 | `TemporarilyUnavailableError` | 503 | The server asked for a longer wait than the client allows |
+| `NetworkError` | none | No response arrived: DNS, a refused or dropped connection, a proxy, TLS, or a timeout. `code` names it (`"timeout"`, `"proxy_error"`, `"ENOTFOUND"`, `"ECONNREFUSED"`) and `cause` is the error `fetch` threw |
 | `APIError` | other | Anything else |
 
 All of them extend `SentiSenseError` and carry `status`, `code`, `message` and `body`, the parsed error response: a 404's `suggestions` and `coverage` block, a free key's 429 `upgrade` block. The client already retried what it could before throwing.
