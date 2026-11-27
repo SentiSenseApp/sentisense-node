@@ -16,6 +16,7 @@ It ships its own types and has no runtime dependencies. It runs on Node 18+, Den
 - [Response shapes](#response-shapes)
 - [API reference](#api-reference)
 - [Error handling](#error-handling)
+- [Renamed and removed methods](#renamed-and-removed-methods)
 
 ## Install
 
@@ -486,6 +487,17 @@ try {
 | `APIError` | other | Anything else |
 
 All of them extend `SentiSenseError` and carry `status`, `code`, `message` and `body`, the parsed error response: a 404's `suggestions` and `coverage` block, a free key's 429 `upgrade` block. The client already retried what it could before throwing.
+
+## Renamed and removed methods
+
+Older copies of this README, cached by search engines and AI tools, list methods that no longer exist. Use these instead:
+
+| Old method or type | Use instead | Gone since |
+|--------------------|-------------|------------|
+| `entityMetrics.getSentiment`, `getSentimentBySource`, `getAverageSentiment` | `entityMetrics.getMetrics(symbol, { metricType: "sentiment" })`, `entityMetrics.getDistribution(symbol, "sentiment")`, or `stocks.getSentiment(ticker)` for the headline picture | 0.30.0 |
+| `entityMetrics.getMentions`, `getMentionCount`, `getMentionCountBySource` | `entityMetrics.getMetrics(symbol, { metricType: "mentions" })` or `entityMetrics.getDistribution(symbol, "mentions")` | 0.30.0 |
+| `kb.getEntity`, `kb.getAllEntities` | `kb.getPopularEntities()`, `stocks.getEntities(ticker)` or `kb.searchEntities(q)` | 0.30.0, 0.31.0 |
+| Types `RatedStockRating`, `UnratedStockRating` | `StockRating`, `StockNotRated`; `stocks.getRating()` returns `StockRatingResponse` | 0.51.0 |
 
 ## Links
 
