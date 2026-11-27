@@ -732,6 +732,40 @@ export interface TtmFundamentals {
   [key: string]: unknown;
 }
 
+/** One fiscal period in {@link HistoricalRevenue.dataPoints}. */
+export interface HistoricalRevenuePoint {
+  fiscalPeriod: string | null;
+  fiscalYear: string | null;
+  /** Last day of the period, ISO date `"YYYY-MM-DD"`. */
+  endDate: string | null;
+  /** ISO date `"YYYY-MM-DD"` the period was filed. */
+  filingDate: string | null;
+  revenue: number | null;
+  /** `null` for a period whose cost of revenue fails the consistency check. */
+  grossProfit: number | null;
+  operatingIncome: number | null;
+  netIncome: number | null;
+  eps: number | null;
+  /** The filer's reporting currency for the amounts. Absent when unknown, not implicitly USD. */
+  reportedCurrency?: string;
+}
+
+/**
+ * The income-statement series from `stocks.getHistoricalRevenue()`: revenue, gross profit,
+ * operating income, net income and EPS per fiscal period, recent periods only (roughly the
+ * last three to four years). For longer history use `stocks.getFundamentalsHistory()`.
+ */
+export interface HistoricalRevenue {
+  ticker: string;
+  /** `"quarterly"` or `"annual"`. */
+  timeframe: string;
+  /** Number of entries in `dataPoints`. */
+  count: number;
+  /** Set when there is no data: `dataPoints` is then empty. */
+  reason: string | null;
+  dataPoints: HistoricalRevenuePoint[];
+}
+
 export interface FundamentalsPeriod {
   fiscalPeriod: string;
   fiscalYear: number;
@@ -1852,9 +1886,6 @@ export interface StoryCluster {
 /**
  * One dated update on a live story, as served inside the story detail response's
  * `timeline` array (newest first, empty when a story has none).
- *
- * `documents.getStoryDetail()` returns `unknown`, so this type is exported for callers
- * that narrow the response themselves.
  */
 export interface StoryTimelineEntry {
   /** Publication time of this update, Unix milliseconds. */
@@ -1867,6 +1898,100 @@ export interface StoryTimelineEntry {
   updateType: "INITIAL" | "UPDATE" | "CORRECTION" | (string & {});
   /** The update text, markdown. */
   content: string;
+}
+
+/** One side of a story aspect's perspective. An empty side has empty text and `confidence` 0. */
+export interface StoryPerspectiveView {
+  hook: string;
+  risksOrCatalysts: string[];
+  conclusion: string;
+  confidence: number;
+}
+
+/** One aspect of a story with its bull and bear views, in {@link StoryDetail.aspectPerspectives}. */
+export interface StoryAspectPerspective {
+  aspectName: string;
+  aspectType: string;
+  bullishView: StoryPerspectiveView;
+  bearishView: StoryPerspectiveView;
+}
+
+/** One event class a story's classified headlines report, in {@link StoryDetail.eventTypes}. */
+export interface StoryEventTypeShare {
+  /** `EARNINGS`, `GUIDANCE`, `MA`, `DEAL`, `PRODUCT`, `LEGAL_REG`, `MGMT`, ... */
+  type: string;
+  /** Fraction of the story's classified headlines in this class. */
+  share: number;
+}
+
+/** An entity related to a story, in {@link StoryDetail.relatedEntities}. */
+export interface StoryRelatedEntity {
+  entityId: string;
+  name: string;
+  /** `null` for an entity with no ticker. */
+  ticker: string | null;
+  type: string;
+  isPrimary: boolean;
+  frequency: number;
+}
+
+/**
+ * The full detail of one story, from `documents.getStoryDetail()`: a flat object, not a
+ * preview envelope.
+ *
+ * The text fields are AI-written markdown. `narrativeBody` cites its sources as `[docN]`,
+ * which `citationLinks` maps to article URLs. `bullishView` and `bearishView` are `""` when
+ * the sources hold no case on that side, never `null`.
+ */
+export interface StoryDetail {
+  id: string;
+  /** When the cluster was created, Unix milliseconds. */
+  createdAt: number;
+  /** Last content update, Unix milliseconds. */
+  lastUpdatedAt: number | null;
+  title: string;
+  summarizedContent: string;
+  narrativeBody: string;
+  bullishView: string;
+  bearishView: string;
+  /** Empty when there are none. */
+  aspectPerspectives: StoryAspectPerspective[];
+  citationLinks: Record<string, string>;
+  /** Aggregate sentiment, -1.0 to 1.0. */
+  averageSentiment: number;
+  momentumScore: number | null;
+  aiConfidence: number | null;
+  /** Number of source articles. */
+  clusterSize: number;
+  sourcesList: string[];
+  primaryCategory: string;
+  /**
+   * The event the story is mostly about: the class with the largest share of its classified
+   * headlines. Absent when no classified headline reports an event.
+   */
+  primaryEventType?: string;
+  /**
+   * Each event class the classified headlines report, largest share first. Empty when
+   * headlines were classified and none reports an event; absent when none was classified.
+   */
+  eventTypes?: StoryEventTypeShare[];
+  publishersList: string[];
+  primaryPublisher: string;
+  topPublishers: string[];
+  /** Bare ticker symbols. */
+  tickers: string[];
+  /** Labels for display only; read symbols from `tickers`. */
+  displayTickers: string[];
+  primaryEntityNames: string[];
+  relatedEntities: StoryRelatedEntity[];
+  archived: boolean;
+  totalDocuments: number;
+  /** `"ORIGINAL"` for an editorially authored SentiSense Original, `"AI"` for a pipeline story. */
+  storySource: "ORIGINAL" | "AI";
+  /** True while the story is a developing one that we are actively updating. */
+  isLive: boolean;
+  /** Dated updates, newest first; empty when the story has none. */
+  timeline: StoryTimelineEntry[];
 }
 
 export interface Story {
@@ -2497,10 +2622,38 @@ export interface InstitutionMatchTotals {
   estimatedFlowUsd?: number;
 }
 
+/** Another 13F filer named on an institution detail, in `successor` and `predecessors`. */
+export interface InstitutionFilerRef {
+  filerCik?: string | null;
+  displayName?: string | null;
+  urlSlug?: string | null;
+}
+
 /**
- * Optional wire keys inside an institution detail's preview envelope.
- * Opt in with PreviewResponse<InstitutionDetail>; getInstitutionDetail retains
- * Promise<unknown> for compatibility with existing callers and implementations.
+ * One long put or call leg in an institution detail's `optionPositions`. One row per ticker
+ * and side, so a filer holding both a put and a call on one underlying has two rows.
+ * `valueUsd` is the notional exposure as disclosed, not premium paid, and is left out of
+ * `totalValueUsd` and of every `portfolioWeight`.
+ */
+export interface InstitutionOptionPosition {
+  /** The underlying's ticker. */
+  ticker?: string;
+  /** Issuer name as disclosed on the filing. */
+  companyName?: string;
+  /** `PUT` or `CALL`. */
+  putCall?: "PUT" | "CALL" | (string & {});
+  /** Notional exposure in USD. */
+  valueUsd?: number;
+  /** Underlying shares the contracts represent. */
+  shares?: number;
+  /** `NEW`, `INCREASED`, `DECREASED` or `UNCHANGED` vs the prior quarter's same leg. */
+  changeType?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * The `data` of `institutional.getInstitutionDetail()`: the filer's profile, summary
+ * counts and current-quarter holdings.
  */
 export interface InstitutionDetail {
   filerCik?: string | null;
@@ -2526,11 +2679,21 @@ export interface InstitutionDetail {
   comparisonStatus?: string | null;
   /** The preceding quarter used for changes (ISO date); absent when none applies. */
   comparisonReportDate?: string | null;
+  /**
+   * The filer that now reports this filer's 13F book (named on a 13F-NT). Absent otherwise.
+   */
+  successor?: InstitutionFilerRef;
+  /** The filers whose books this filer took over. Absent when there are none. */
+  predecessors?: InstitutionFilerRef[];
   multiCikRollup?: boolean | null;
   childCikCount?: number | null;
   childCiks?: string[] | null;
   holdings?: InstitutionHolding[] | null;
-  optionPositions?: Record<string, unknown>[];
+  /**
+   * Long put and call legs disclosed on the same 13F, largest notional first. PRO only, and
+   * absent when the filer disclosed no option legs.
+   */
+  optionPositions?: InstitutionOptionPosition[];
   returnedCount?: number;
   offset?: number;
   /** max(0, holdingsCount - soldOutPositions), for the full portfolio on every tier. */

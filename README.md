@@ -132,7 +132,7 @@ Most methods resolve to the data itself. Two kinds of response wrap it, and the 
 | `etfs` | `analystAggregate` `insiderAggregate` `sentimentAggregate` |
 | `insider` | `getActivity` `getTrades` `getClusterBuys` |
 | `insights` | `stock` `stockRange` `market` `latest` `user` |
-| `institutional` | `getFlows` `getHolders` `getHoldersHistory` `getInstitutionHistory` `getActivists` `getBondFlows` `getOptionFlows` |
+| `institutional` | `getFlows` `getHolders` `getHoldersHistory` `getInstitutionDetail` `getInstitutionHistory` `getActivists` `getBondFlows` `getOptionFlows` |
 | `newsSignals` | `getEventCounts` `getMarketEventCounts` `getHeadlineScores` `getMarketHeadlineScores` |
 | `options` | `getOverview` |
 | `politicians` | `getActivity` `getFilings` `getMembers` `getMember` |
@@ -195,7 +195,7 @@ client.documents.getStoryDetail("cluster_abc123")                    // one stor
 client.marketSummary.get()                                           // our written market summary
 ```
 
-Documents carry sentiment, entities and a link, not the article text. `getStoryDetail` returns `unknown`, so narrow it yourself; `StoryTimelineEntry` types its `timeline`. [Documents API docs](https://sentisense.ai/docs/api/documents/)
+Documents carry sentiment, entities and a link, not the article text. `getStoryDetail` returns a `StoryDetail`, with its `timeline` typed as `StoryTimelineEntry[]`. [Documents API docs](https://sentisense.ai/docs/api/documents/)
 
 ### Entity metrics
 
@@ -315,7 +315,7 @@ client.institutional.getOptionFlows("2026-06-30")                     // calls a
 ```
 
 The newest quarter is often incomplete, so pick one by its `pending` flag rather than taking the first. A widely held stock has thousands of holders, so pass `limit`; `offset`, `sortBy` and `sortDir` only work alongside it.
-`getInstitutionDetail` returns `unknown`, so cast it to `PreviewResponse<InstitutionDetail>`; its sort and filter options also need `limit`.
+`getInstitutionDetail` returns a `PreviewResponse<InstitutionDetail>`; its sort and filter options also need `limit`.
 `getOptionFlows` is the option positions institutions file on Form 13F, not options trading; for that, see [Options](#options). A bond row's `bondTickers` is one comma-separated string.
 
 ```typescript

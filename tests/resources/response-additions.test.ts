@@ -124,7 +124,7 @@ describe("optional response fields", () => {
     },
   );
 
-  it("keeps optional declarations and the opaque detail signature compatible", () => {
+  it("keeps optional declarations compatible and types the detail signature", () => {
     const detail: InstitutionDetail = {};
     const summary: OptionsSummary = {};
     // An envelope built before the allowance existed still type-checks.
@@ -138,10 +138,16 @@ describe("optional response fields", () => {
     expect(summary.listingStatus).toBeUndefined();
     expect(node.category).toBeUndefined();
     expect(surprise.surprisePct).toBeUndefined();
-    expectTypeOf<ReturnType<typeof client.institutional.getInstitutionDetail>>().toEqualTypeOf<Promise<unknown>>();
-    // An implementation previously allowed by the opaque return signature.
-    const existingImplementation: typeof client.institutional.getInstitutionDetail = async () => "opaque";
-    expect(typeof existingImplementation).toBe("function");
+    expectTypeOf<ReturnType<typeof client.institutional.getInstitutionDetail>>().toEqualTypeOf<
+      Promise<PreviewResponse<InstitutionDetail>>
+    >();
+    // An implementation of the signature returns the envelope, every data key optional.
+    const implementation: typeof client.institutional.getInstitutionDetail = async () => ({
+      isPreview: false,
+      previewReason: null,
+      data: {},
+    });
+    expect(typeof implementation).toBe("function");
   });
 
   it("keeps the sample flag and sample tickers on the preview envelope", async () => {

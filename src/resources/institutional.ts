@@ -9,6 +9,7 @@ import type {
   Holder,
   HoldersHistory,
   HoldersResponse,
+  InstitutionDetail,
   InstitutionHistory,
   InstitutionList,
   InstitutionListResponse,
@@ -206,9 +207,8 @@ export class Institutional {
    * Free users receive the profile and top 10 holdings; PRO users receive the
    * full holdings array. Returns 404 if the slug or CIK is unknown.
    *
-   * The signature remains unknown for compatibility. Opt in to the exported
-   * PreviewResponse<InstitutionDetail> type to read data.positionsHeld, the full
-   * portfolio count excluding SOLD_OUT rows, even on a truncated holdings list.
+   * Returns the preview envelope, so the profile is `.data`. `data.positionsHeld` is the
+   * full portfolio count excluding SOLD_OUT rows, even on a truncated holdings list.
    *
    * When the filing compares with the preceding quarter (`comparisonStatus` is `AVAILABLE`),
    * the payload also carries `priorTotalValueUsd` and `priorPositionsHeld`, and each holding
@@ -226,12 +226,12 @@ export class Institutional {
    *   limit: 10,
    *   sortBy: "estimatedFlowUsd",
    *   changeType: ["NEW", "INCREASED"],
-   * }) as PreviewResponse<InstitutionDetail>;
+   * });
    */
   async getInstitutionDetail(
     slugOrCik: string,
     options?: GetInstitutionDetailOptions,
-  ): Promise<unknown> {
+  ): Promise<PreviewResponse<InstitutionDetail>> {
     const { changeType, ...rest } = options ?? {};
     return this.client.get(
       `/api/v1/institutional/institution/${pathSegment("institutional.getInstitutionDetail", "slugOrCik", slugOrCik)}`,

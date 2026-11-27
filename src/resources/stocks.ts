@@ -26,6 +26,7 @@ import type {
   GetShortInterestOptions,
   GetShortVolumeOptions,
   GetStockGraphOptions,
+  HistoricalRevenue,
   KpiCoverageResponse,
   KpiTypeEntry,
   MarketStatus,
@@ -281,8 +282,11 @@ export class Stocks {
     return this.client.get("/api/v1/stocks/fundamentals/current", { ticker });
   }
 
-  /** Get historical revenue data. */
-  async getHistoricalRevenue(ticker: string): Promise<unknown> {
+  /**
+   * Get recent revenue, gross profit, operating income, net income and EPS per fiscal period.
+   * A ticker with no data resolves with an empty `dataPoints` and a `reason`.
+   */
+  async getHistoricalRevenue(ticker: string): Promise<HistoricalRevenue> {
     return this.client.get("/api/v1/stocks/fundamentals/historical/revenue", { ticker });
   }
 

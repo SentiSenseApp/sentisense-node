@@ -320,9 +320,9 @@ describe("institutional.getInstitutionDetail options", () => {
     expect(old.data.holdings?.[0].valueUsd).toBe(400000);
   });
 
-  it("keeps the opaque return type", () => {
+  it("resolves to the typed preview envelope", () => {
     expectTypeOf<ReturnType<typeof client.institutional.getInstitutionDetail>>().toEqualTypeOf<
-      Promise<unknown>
+      Promise<PreviewResponse<InstitutionDetail>>
     >();
   });
 });

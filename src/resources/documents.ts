@@ -12,6 +12,7 @@ import type {
   SearchDocumentsOptions,
   SearchStoriesOptions,
   Story,
+  StoryDetail,
 } from "../types.js";
 
 export class Documents {
@@ -57,14 +58,12 @@ export class Documents {
   }
 
   /**
-   * Get full story detail by cluster ID.
+   * Get full story detail by cluster ID: a flat {@link StoryDetail}, not a preview envelope.
    *
-   * Deliberately untyped: narrow it yourself. The response carries `storySource` and
-   * `isLive` alongside the story body, plus a `timeline` array of dated updates,
-   * newest first and empty when the story has none. {@link StoryTimelineEntry} is
-   * exported for that array.
+   * The response carries `storySource` and `isLive` alongside the story body, plus a
+   * `timeline` array of dated updates, newest first and empty when the story has none.
    */
-  async getStoryDetail(clusterId: string): Promise<unknown> {
+  async getStoryDetail(clusterId: string): Promise<StoryDetail> {
     return this.client.get(`/api/v1/documents/stories/${pathSegment("documents.getStoryDetail", "clusterId", clusterId)}`);
   }
 
