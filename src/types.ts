@@ -5067,6 +5067,17 @@ export interface ScreenerRow {
   socialDominance: number | null;
   mentionShare: number | null;
   mentionVelocity: number | null;
+  /**
+   * Mentions over the last 3 complete New York days, the newer count `mentionVelocity`
+   * compares. `null` for a stock with no mention history, `0` for one with history but no
+   * mentions in the window; absent from a server older than the field.
+   */
+  mentionsLast3D?: number | null;
+  /**
+   * Mentions over the 3 days before those. `mentionVelocity` is `null` when this is below 10.
+   * Neither count is filterable.
+   */
+  mentionsPrior3D?: number | null;
   dominanceChange: number | null;
   /** USD. */
   marketCap: number | null;

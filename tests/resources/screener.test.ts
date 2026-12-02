@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import SentiSense from "../../src/index.js";
 
 /**
@@ -269,6 +269,26 @@ describe("screener.run row freshness and rating", () => {
     // Off-hours or no quote is unknown, not fresh; an unrated stock carries three nulls.
     expect(unknown.priceAsOf).toBeNull();
     expect(unknown.ratingLetter).toBeNull();
+  });
+});
+
+describe("screener.run three-day mention counts", () => {
+  it("keeps both counts, their nulls, and rows from before the fields", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({
+      matched: 3,
+      limit: 3,
+      results: [
+        { ticker: "EXMP", mentionVelocity: -0.4, mentionsLast3D: 6, mentionsPrior3D: 10 },
+        { ticker: "EXMPN", mentionVelocity: null, mentionsLast3D: null, mentionsPrior3D: null },
+        { ticker: "EXMPO", mentionVelocity: 0.1 },
+      ],
+    }));
+    const res = await client.screener.run({ plan: { filters: [] } });
+    const [counted, noHistory, olderServer] = res.results;
+    expectTypeOf(counted.mentionsLast3D).toEqualTypeOf<number | null | undefined>();
+    expect([counted.mentionsLast3D, counted.mentionsPrior3D]).toEqual([6, 10]);
+    expect([noHistory.mentionsLast3D, noHistory.mentionsPrior3D]).toEqual([null, null]);
+    expect("mentionsLast3D" in olderServer).toBe(false);
   });
 });
 
