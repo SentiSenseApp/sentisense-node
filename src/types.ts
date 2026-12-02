@@ -764,6 +764,154 @@ export interface FundamentalsHistory {
   periods: Fundamentals[];
 }
 
+/** Spacing of the points in a P/E history. */
+export type FundamentalsPeInterval = "daily" | "weekly" | "quarterly" | "annual";
+
+/** How far back a P/E history reaches, counted from the newest session. */
+export type FundamentalsPeRange = "1Y" | "3Y" | "5Y" | "10Y" | "MAX";
+
+/**
+ * Options for `stocks.getFundamentalsPe()`: `interval`, and either `range` or a `from`/`to`
+ * window, never both. Omitted, the API serves quarterly points over 5 years.
+ */
+export type GetFundamentalsPeOptions =
+  | {
+      /** `"quarterly"` (the API's default) puts one point on the first session after each filing. */
+      interval?: FundamentalsPeInterval;
+      /** `"5Y"` when omitted. Not combined with `from` or `to`. */
+      range?: FundamentalsPeRange;
+      from?: never;
+      to?: never;
+    }
+  | {
+      interval?: FundamentalsPeInterval;
+      /** First history date, `"YYYY-MM-DD"`, inclusive. */
+      from?: string;
+      /** Last history date, `"YYYY-MM-DD"`, inclusive. */
+      to?: string;
+      range?: never;
+    };
+
+/**
+ * The trailing P/E at the latest price, in {@link FundamentalsPe.trailing}: the price over
+ * diluted GAAP EPS for the last twelve months.
+ */
+export interface FundamentalsPeTrailing {
+  /** `"GAAP_DILUTED"`. */
+  basis: string;
+  /** `"TTM_QUARTERS_Q4_FROM_10K"`. */
+  method: string;
+  /** When the price is from, Unix milliseconds; `null` when the price is undated, as outside regular hours. */
+  priceAsOf: number | null;
+  /** Trailing twelve-month diluted EPS on today's share basis; `null` without a twelve-month window. */
+  epsTTM: number | null;
+  /** `null` when `notMeaningful` is true or `unavailableReason` is set. */
+  peRatio: number | null;
+  /** True when `epsTTM` is at or below zero, or the ratio would be above 1,000. */
+  notMeaningful: boolean;
+  /** Last day of the newest period in the window, `"YYYY-MM-DD"`. */
+  periodEndDate: string | null;
+  /** True when the window's fourth quarter is the annual report's EPS minus the first three quarters. */
+  q4Derived: boolean;
+  /** True when the company's next report after `periodEndDate` is past its filing deadline. */
+  statementsOverdue: boolean;
+  /** Why there is no figure, e.g. `"NO_STATEMENTS"` or `"NON_USD_STATEMENTS"`; `null` when there is one. */
+  unavailableReason: string | null;
+}
+
+/** One fiscal year's consensus, in {@link FundamentalsPeForward.fy1} and `fy2`. */
+export interface FundamentalsPeFiscalYear {
+  /** Last day of the fiscal year, `"YYYY-MM-DD"`. */
+  fiscalPeriodEnd: string;
+  /** The analysts' mean EPS estimate for the year. */
+  estimateMean: number;
+  /** The year's weight in `epsNTM`; `null` when there is no `epsNTM`. */
+  weight: number | null;
+  /** The price over `estimateMean`; `null` when `notMeaningful` is true. */
+  peRatio: number | null;
+  notMeaningful: boolean;
+}
+
+/**
+ * The forward P/E at the latest price, in {@link FundamentalsPe.forward}: the price over the
+ * analysts' mean EPS estimate for the next twelve months (adjusted consensus, a different basis
+ * from trailing). Its price is the one behind `trailing.priceAsOf`.
+ */
+export interface FundamentalsPeForward {
+  /** `"ADJUSTED_CONSENSUS"`. */
+  basis: string;
+  /** `"NTM_FY1_FY2_TIME_WEIGHTED"`. */
+  method: string;
+  /** `"MEAN"`. */
+  statistic: string;
+  /** Mean EPS estimate for the next twelve months. */
+  epsNTM: number | null;
+  /** `null` when `notMeaningful` is true or `unavailableReason` is set. */
+  peRatio: number | null;
+  notMeaningful: boolean;
+  /** The day the estimates were last refreshed, `"YYYY-MM-DD"`. */
+  estimatesRefreshedOn: string | null;
+  /** Why there is no figure, e.g. `"NO_ESTIMATES"` or `"STALE_ESTIMATES"`; `null` when there is one. */
+  unavailableReason: string | null;
+  /**
+   * The current fiscal year, PRO. A free key gets it for the sample companies and no `fy1` key
+   * for any other ticker. `null` when the year has no usable estimate.
+   */
+  fy1?: FundamentalsPeFiscalYear | null;
+  /** The next fiscal year, PRO, served like `fy1`. */
+  fy2?: FundamentalsPeFiscalYear | null;
+}
+
+/**
+ * One point of a trailing P/E history, oldest first. The period fields are on quarterly and
+ * annual points only, and `filingDate` is absent when the filing date is unknown.
+ */
+export interface FundamentalsPePoint {
+  /** The session, `"YYYY-MM-DD"`. */
+  date: string;
+  /** Trailing EPS from the filings public before that session. */
+  epsTTM: number | null;
+  /** That session's split-adjusted close over `epsTTM`. */
+  peRatio: number | null;
+  notMeaningful: boolean;
+  /** The period whose filing the point marks, in the labels of `getFundamentalsHistory()`. */
+  fiscalYear?: string;
+  fiscalPeriod?: string;
+  /** That period's last day; joins `periodEndDate` in `getFundamentalsHistory()`. */
+  periodEndDate?: string;
+  filingDate?: string;
+  q4Derived?: boolean;
+}
+
+/** The trailing P/E over time, in {@link FundamentalsPe.history}. */
+export interface FundamentalsPeHistory {
+  /** The `range` used; `null` when `from` or `to` was sent. */
+  range: string | null;
+  interval: string;
+  /** `"CLOSE_SPLIT_ADJUSTED"`. */
+  priceBasis: string;
+  /** Date of the first point; `null` when there are none. */
+  firstDate: string | null;
+  /** Date of the last point; `null` when there are none. */
+  lastDate: string | null;
+  points: FundamentalsPePoint[];
+}
+
+/**
+ * Price-to-earnings for one stock, from `stocks.getFundamentalsPe()`: the trailing and forward
+ * P/E at the latest price and the trailing P/E over time. The response carries no prices. A
+ * ticker with no statements (an ETF, a very recent listing) resolves with an `unavailableReason`
+ * on each block and no points, not an error.
+ */
+export interface FundamentalsPe {
+  ticker: string;
+  /** The currency of the company's statements; P/E is computed for US-dollar statements only. */
+  reportedCurrency: string | null;
+  trailing: FundamentalsPeTrailing;
+  forward: FundamentalsPeForward;
+  history: FundamentalsPeHistory;
+}
+
 /**
  * Trailing-twelve-month snapshot from `stocks.getCurrentFundamentals()`: TTM ratios,
  * a different shape from the per-period statement data in {@link Fundamentals}.

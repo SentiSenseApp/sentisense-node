@@ -9,6 +9,7 @@ import type {
   FloatInfo,
   Fundamentals,
   FundamentalsHistory,
+  FundamentalsPe,
   FundamentalsPeriodsResponse,
   TtmFundamentals,
   GetAISummaryOptions,
@@ -16,6 +17,7 @@ import type {
   GetDescriptionsOptions,
   GetFundamentalsOptions,
   GetFundamentalsHistoryOptions,
+  GetFundamentalsPeOptions,
   GetImagesOptions,
   GetMetricsBreakdownOptions,
   GetProfileOptions,
@@ -267,6 +269,22 @@ export class Stocks {
     options?: GetFundamentalsHistoryOptions,
   ): Promise<FundamentalsHistory> {
     return this.client.get("/api/v1/stocks/fundamentals/history", { ticker, ...options });
+  }
+
+  /**
+   * Get the trailing and forward P/E at the latest price, and the trailing P/E over time.
+   * Trailing P/E is the price over diluted GAAP EPS for the last twelve months, each history
+   * point using only the filings public before that session; forward P/E is the price over the
+   * analysts' mean EPS estimate for the next twelve months. `peRatio` is `null` with
+   * `notMeaningful: true` when EPS is at or below zero or the ratio would be above 1,000.
+   * `forward.fy1` and `forward.fy2` are PRO and absent on a free key outside the sample
+   * companies. Sending `range` with `from` or `to` is refused by the types and by the API (400).
+   */
+  async getFundamentalsPe(
+    ticker: string,
+    options?: GetFundamentalsPeOptions,
+  ): Promise<FundamentalsPe> {
+    return this.client.get("/api/v1/stocks/fundamentals/pe", { ticker, ...options });
   }
 
   /** Get available fiscal periods. The periods are in `periods`. */

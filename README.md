@@ -192,6 +192,7 @@ client.stocks.getEntities("AAPL")                          // entities linked to
 client.stocks.getAISummary("AAPL", { depth: "deep" })      // our research report
 client.stocks.getFundamentals("AAPL")                      // statements, as filed
 client.stocks.getFundamentalsHistory("AAPL", { timeframe: "annual" })  // up to 40 quarters or 20 years
+client.stocks.getFundamentalsPe("AAPL", { interval: "annual", range: "10Y" })  // trailing and forward P/E, P/E over time
 client.stocks.getCurrentFundamentals("AAPL")               // the latest snapshot
 client.stocks.getShortInterest("GME", { limit: 12 })       // short interest by settlement date
 client.stocks.getShortVolume("GME")                        // daily short volume
