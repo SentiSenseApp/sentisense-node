@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -166,8 +166,10 @@ describe("typed returns read without a cast", () => {
         ],
         eventTypes: [{ type: "EARNINGS", share: 0.6 }],
         relatedEntities: [
-          { entityId: "e1", name: "Example", ticker: null, type: "PERSON", isPrimary: false, frequency: 2 },
+          { entityId: "e1", name: "Example", ticker: null, type: "PERSON", isPrimary: false, frequency: null },
         ],
+        primaryCategory: null,
+        primaryPublisher: null,
         storySource: "AI",
         isLive: false,
         timeline: [{ publishedAt: 1764000000000, updateType: "INITIAL", content: "First" }],
@@ -180,6 +182,13 @@ describe("typed returns read without a cast", () => {
     const share: number | undefined = story.eventTypes?.[0].share;
     const ticker: string | null = story.relatedEntities[0].ticker;
     const update: StoryTimelineEntry = story.timeline[0];
+    // The API sends these three as null on most stories, so the types must allow it.
+    expectTypeOf(story.primaryCategory).toEqualTypeOf<string | null>();
+    expectTypeOf(story.primaryPublisher).toEqualTypeOf<string | null>();
+    expectTypeOf(story.relatedEntities[0].frequency).toEqualTypeOf<number | null>();
+    const category = story.primaryCategory;
+    const publisher = story.primaryPublisher;
+    const frequency = story.relatedEntities[0].frequency;
     expect([title, link, hook, share, ticker, update.publishedAt, story.bullishView]).toEqual([
       "Example story",
       "https://example.com/a",
@@ -189,6 +198,7 @@ describe("typed returns read without a cast", () => {
       1764000000000,
       "",
     ]);
+    expect([category, publisher, frequency]).toEqual([null, null, null]);
   });
 
   it("institutional.getInstitutionDetail", async () => {

@@ -1983,7 +1983,8 @@ export interface StoryRelatedEntity {
   ticker: string | null;
   type: string;
   isPrimary: boolean;
-  frequency: number;
+  /** `null` when the story holds no count for the entity. */
+  frequency: number | null;
 }
 
 /**
@@ -2015,7 +2016,7 @@ export interface StoryDetail {
   /** Number of source articles. */
   clusterSize: number;
   sourcesList: string[];
-  primaryCategory: string;
+  primaryCategory: string | null;
   /**
    * The event the story is mostly about: the class with the largest share of its classified
    * headlines. Absent when no classified headline reports an event.
@@ -2027,7 +2028,8 @@ export interface StoryDetail {
    */
   eventTypes?: StoryEventTypeShare[];
   publishersList: string[];
-  primaryPublisher: string;
+  /** `null` when the story's publishers carry no reliability scores. */
+  primaryPublisher: string | null;
   topPublishers: string[];
   /** Bare ticker symbols. */
   tickers: string[];
