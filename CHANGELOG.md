@@ -1,5 +1,71 @@
 # Changelog
 
+## 0.89.0
+
+### Added
+
+- `stocks.getFundamentalsPe(ticker, options)` for `GET /api/v1/stocks/fundamentals/pe`: the
+  trailing and forward P/E at the latest price, and the trailing P/E over time, typed by the new
+  `FundamentalsPe` (with `FundamentalsPeTrailing`, `FundamentalsPeForward`,
+  `FundamentalsPeFiscalYear`, `FundamentalsPeHistory` and `FundamentalsPePoint`). Trailing P/E
+  uses diluted GAAP EPS for the last twelve months, from the filings public before each history
+  date; forward P/E uses the analysts' mean EPS estimate for the next twelve months.
+  `GetFundamentalsPeOptions` takes `interval` (`"daily"`, `"weekly"`, `"quarterly"`, the API's
+  default, or `"annual"`) and either `range` (`"1Y"` to `"MAX"`) or `from` and `to`; the types
+  refuse `range` together with a date. `forward.fy1` and `forward.fy2` are PRO and optional: a
+  free key gets them for the sample companies only. The response carries no prices.
+- Screener stock rows type `mentionsLast3D` and `mentionsPrior3D`, the mention counts over the
+  last 3 complete New York days and the 3 days before them, the two numbers `mentionVelocity`
+  compares. Each is `null` for a stock with no mention history and absent from an older server's
+  rows.
+- `client.health()` checks that the API answers and accepts your key, without throwing. It sends
+  one request, with no retries, to `GET /api/v1`, the API's key check, and resolves to a
+  `HealthStatus`: `ok`, `reachable` (an HTTP response arrived), `keyValid` (`true`, `false` on a
+  401 or 403, `null` when the response says nothing about the key), `status`, `latencyMs` and
+  `error`, the error any other method would have thrown. The call does not count toward the
+  monthly allowance; the per-minute limit still applies.
+- `NetworkError`, thrown when no HTTP response arrived: a DNS failure, a refused or dropped
+  connection, a proxy that refused the tunnel, a TLS failure or a timeout. It extends
+  `SentiSenseError`. Its `message` gives the reason `fetch` buried in its cause ("getaddrinfo
+  ENOTFOUND app.sentisense.ai", "connect ECONNREFUSED ...", "Proxy response (403) !== 200 when
+  HTTP Tunneling") instead of a bare "fetch failed", `code` names it with the same values as the
+  Python SDK (`"timeout"`, `"proxy_error"`, `"ssl_error"`, a system error name such as
+  `"ENOTFOUND"` or `"ECONNREFUSED"`, else `"network_error"`), `status` is `undefined`, and `cause`
+  is the error `fetch` threw. `SentiSenseError` declares `cause`.
+- A `fetch` option: the `fetch` to send requests with, for a proxy, logging or tests. Node's
+  built-in `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set on a Node version
+  that supports it; undici's `fetch` with an `EnvHttpProxyAgent` fits the option as it is (see the
+  README). New types `FetchFunction`, `FetchRequestInit` and `FetchResponse`. No new dependency.
+  When a request fails, `HTTPS_PROXY` is set and the built-in `fetch` is in use, the error message
+  says so.
+- `documents.getStoryDetail()` returns a typed `StoryDetail`,
+  `institutional.getInstitutionDetail()` returns `PreviewResponse<InstitutionDetail>`, and
+  `stocks.getHistoricalRevenue()` returns `HistoricalRevenue`, instead of `unknown`.
+  `InstitutionDetail` gains `successor`, `predecessors` and typed `optionPositions`
+  (`InstitutionOptionPosition`).
+
+### Changed
+
+- `new SentiSense()` throws an `AuthenticationError` when no key was passed and
+  `SENTISENSE_API_KEY` is not set, instead of building a client whose first call fails. Its
+  `status` is `undefined`. `apiKey: null` still builds a client that sends no key.
+- Dropped connections and timeouts are retried. A failure with no response is retried up to
+  `maxRetries` times with the same backoff as a server error (about 1, 2 and 4 seconds, plus up
+  to a second of jitter), then thrown as `NetworkError` with "(gave up after N attempts)" in its
+  message. With the default `maxRetries: 3`, a machine that cannot reach the API now takes 7 to
+  10 seconds to fail instead of failing at once, and a server that never answers takes up to four
+  times `timeout` plus the backoff (about two minutes at the default 30 seconds). A request that
+  timed out waiting for its response is sent again. Pass `maxRetries: 0` to fail at once.
+- A request fetch refuses to send (an unsupported scheme or port in `baseUrl`) is not retried; its
+  `SentiSenseError` message now carries fetch's reason, such as "fetch failed: bad port".
+- Screener runs (`screener.run()`, `screener.runEtfs()`), the two POST calls, now retry the
+  per-minute 429, server errors and network failures like every other call. They did not retry
+  before.
+- A timeout's message names the host: "Request to app.sentisense.ai timed out after 30000ms".
+
+Runtime responses are unchanged. Code that implements or mocks the three newly typed methods
+with a different return type needs updating.
+
 ## 0.88.0
 
 ### Added
