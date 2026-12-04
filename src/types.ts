@@ -330,7 +330,7 @@ export interface StockProfile {
 }
 
 /**
- * A knowledge-base entity related to a stock (a person, product, partner and so on), as
+ * An ontology entity related to a stock (a person, product, partner and so on), as
  * returned by `stocks.getEntities()`.
  *
  * Address the entity by `urlSlug` (the handle the metric and document endpoints take) and
@@ -1901,7 +1901,7 @@ export interface RatingFlag {
 export interface RatingBase {
   ticker: string;
   /**
-   * The stock's knowledge base id, e.g. `"kb/company/1"`. Addresses the metrics time series
+   * The stock's ontology id, e.g. `"kb/company/1"`. Addresses the metrics time series
    * without a second lookup.
    */
   kbEntityId: string;
@@ -1912,7 +1912,7 @@ export interface RatingBase {
   flags: RatingFlag[];
   /** The standard financial disclaimer. Display it alongside the grade. */
   disclaimer: string;
-  /** The company the ticker resolved to. Absent when the knowledge base holds no name for it. */
+  /** The company the ticker resolved to. Absent when the ontology holds no name for it. */
   companyName?: string;
   /**
    * Present while the Rating is in Beta: the response shape is stable, but a stock's score can
@@ -4527,13 +4527,13 @@ export interface KpiTypeEntry {
 }
 
 
-// ── Knowledge Base ──────────────────────────────────────────
+// ── Ontology ────────────────────────────────────────────────
 
 /**
- * A knowledge-base entity, as returned by `kb.getPopularEntities()`. Address it by
+ * An ontology entity, as returned by `ontology.getPopularEntities()`. Address it by
  * `urlSlug` and label it with `displayName`.
  */
-export interface KBEntity {
+export interface OntologyEntity {
   /**
    * Entity id as sent by the API.
    * @deprecated Not a stable public identifier. Use `urlSlug` to refer to an entity.
@@ -4561,6 +4561,12 @@ export interface KBEntity {
   name: string;
   [key: string]: unknown;
 }
+
+/**
+ * The earlier name of {@link OntologyEntity}.
+ * @deprecated Use `OntologyEntity`.
+ */
+export type KBEntity = OntologyEntity;
 
 
 // ── Trackers ────────────────────────────────────────────────

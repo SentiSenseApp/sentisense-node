@@ -1851,10 +1851,10 @@ describe("analyst coverage, profiles, and entity search", () => {
   it("search resolves a name to a symbol", async () => {
     const result = await run(["search", "Tesla", "--plain"], {
       env: KEYED,
-      fetch: routeFetch([[/\/kb\/entities\/search/, SEARCH_TESLA]]),
+      fetch: routeFetch([[/\/ontology\/entities\/search/, SEARCH_TESLA]]),
     });
     expect(result.code).toBe(0);
-    expect(url(result, "/kb/entities/search")).toContain("q=Tesla");
+    expect(url(result, "/ontology/entities/search")).toContain("q=Tesla");
     expect(result.stdout).toContain("TSLA");
     expect(result.stdout).toContain("Tesla, Inc.");
     expect(result.stdout).toContain("company");
@@ -1864,10 +1864,10 @@ describe("analyst coverage, profiles, and entity search", () => {
   it("search takes an unquoted multi-word name and the type filter", async () => {
     const result = await run(["search", "Elon", "Musk", "--type", "person", "--plain"], {
       env: KEYED,
-      fetch: routeFetch([[/\/kb\/entities\/search/, [SEARCH_TESLA[1]]]]),
+      fetch: routeFetch([[/\/ontology\/entities\/search/, [SEARCH_TESLA[1]]]]),
     });
     expect(result.code).toBe(0);
-    const requested = url(result, "/kb/entities/search");
+    const requested = url(result, "/ontology/entities/search");
     expect(requested).toContain("q=Elon+Musk");
     expect(requested).toContain("type=person");
   });
@@ -1875,7 +1875,7 @@ describe("analyst coverage, profiles, and entity search", () => {
   it("search exits 4 when nothing matches", async () => {
     const result = await run(["search", "zzzzqqq", "--plain"], {
       env: KEYED,
-      fetch: routeFetch([[/\/kb\/entities\/search/, []]]),
+      fetch: routeFetch([[/\/ontology\/entities\/search/, []]]),
     });
     expect(result.code).toBe(4);
     expect(result.stderr).toContain('nothing matches "zzzzqqq"');
@@ -1900,7 +1900,7 @@ describe("analyst coverage, profiles, and entity search", () => {
   it("search --json is the array exactly as received", async () => {
     const result = await run(["search", "Tesla", "--json"], {
       env: KEYED,
-      fetch: routeFetch([[/\/kb\/entities\/search/, SEARCH_TESLA]]),
+      fetch: routeFetch([[/\/ontology\/entities\/search/, SEARCH_TESLA]]),
     });
     expect(JSON.parse(result.stdout)).toEqual(SEARCH_TESLA);
   });

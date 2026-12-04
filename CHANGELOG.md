@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.90.0
+
+### Added
+
+- `client.ontology`, an `Ontology` resource with `getPopularEntities(): Promise<OntologyEntity[]>`
+  and `searchEntities(q, options?)`, typed by the new `OntologyEntity`. Both read
+  `/api/v1/ontology/entities/...`. `/api/v1/kb` is the earlier name for these routes; it still
+  works and is deprecated.
+
+### Deprecated
+
+- `client.kb` is the earlier name of `client.ontology`: the same instance, marked
+  `@deprecated`, so existing calls keep working and now read the ontology routes.
+- `KBEntity` is the earlier name of `OntologyEntity` and stays exported as a deprecated alias of
+  the same type.
+
 ## 0.89.0
 
 ### Added

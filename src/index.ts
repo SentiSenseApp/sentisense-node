@@ -54,12 +54,12 @@ export type {
   GetUserInsightsOptions,
 } from "./resources/insights.js";
 
-// Knowledge base entity search
+// Ontology entity search
 export type {
   EntitySearchResult,
   EntitySearchType,
   SearchEntitiesOptions,
-} from "./resources/kb.js";
+} from "./resources/ontology.js";
 
 // ETF aggregate types
 export type {
@@ -309,6 +309,7 @@ export type {
   SentimentBreadth,
   SentimentBreadthBucket,
   MarketSummary,
+  OntologyEntity,
   KBEntity,
   IndexListing,
   IndexListResponse,

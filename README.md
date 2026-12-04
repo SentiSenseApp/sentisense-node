@@ -454,14 +454,16 @@ for (const row of tx.data.rows ?? []) console.log(row.rowId, row.name);
 
 Every tracker uses the same envelope, so render by its `viewType`. Columns we don't type yet are still on each row. [Trackers API docs](https://sentisense.ai/docs/api/trackers/)
 
-### Knowledge base
+<a id="knowledge-base"></a>
+
+### Ontology
 
 ```typescript
-client.kb.getPopularEntities()                                  // the most-followed people, products and companies
-client.kb.searchEntities("Tesla", { type: "company", limit: 5 }) // turn a name into a ticker and slug
+client.ontology.getPopularEntities()                                  // the most-followed people, products and companies
+client.ontology.searchEntities("Tesla", { type: "company", limit: 5 }) // turn a name into a ticker and slug
 ```
 
-`searchEntities` returns a plain array, empty when nothing matches. [Entities API docs](https://sentisense.ai/docs/api/entities/)
+`searchEntities` returns a plain array, empty when nothing matches. `client.kb` and the `KBEntity` type are the earlier names of `client.ontology` and `OntologyEntity`; they still work and are deprecated. `/api/v1/kb` is the earlier name for these routes; it still works and is deprecated. [Ontology API docs](https://sentisense.ai/docs/api/ontology/)
 
 ## Error handling
 
@@ -497,7 +499,7 @@ Older copies of this README, cached by search engines and AI tools, list methods
 |--------------------|-------------|------------|
 | `entityMetrics.getSentiment`, `getSentimentBySource`, `getAverageSentiment` | `entityMetrics.getMetrics(symbol, { metricType: "sentiment" })`, `entityMetrics.getDistribution(symbol, "sentiment")`, or `stocks.getSentiment(ticker)` for the headline picture | 0.30.0 |
 | `entityMetrics.getMentions`, `getMentionCount`, `getMentionCountBySource` | `entityMetrics.getMetrics(symbol, { metricType: "mentions" })` or `entityMetrics.getDistribution(symbol, "mentions")` | 0.30.0 |
-| `kb.getEntity`, `kb.getAllEntities` | `kb.getPopularEntities()`, `stocks.getEntities(ticker)` or `kb.searchEntities(q)` | 0.30.0, 0.31.0 |
+| `kb.getEntity`, `kb.getAllEntities` | `ontology.getPopularEntities()`, `stocks.getEntities(ticker)` or `ontology.searchEntities(q)` | 0.30.0, 0.31.0 |
 | Types `RatedStockRating`, `UnratedStockRating` | `StockRating`, `StockNotRated`; `stocks.getRating()` returns `StockRatingResponse` | 0.51.0 |
 
 ## Links

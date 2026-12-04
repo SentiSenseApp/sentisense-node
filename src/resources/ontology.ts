@@ -1,5 +1,5 @@
 import type { APIClient } from "../client.js";
-import type { KBEntity } from "../types.js";
+import type { OntologyEntity } from "../types.js";
 
 /** Public entity types the search `type` filter accepts, and that come back on a hit. */
 export type EntitySearchType =
@@ -12,7 +12,7 @@ export type EntitySearchType =
   | "country";
 
 /**
- * One ranked match from {@link KB.searchEntities}.
+ * One ranked match from {@link Ontology.searchEntities}.
  *
  * `urlSlug` is the handle the metric endpoints address an entity by, which is the reason
  * this endpoint exists: it answers "what is the handle for the thing I typed".
@@ -34,12 +34,16 @@ export interface SearchEntitiesOptions {
   limit?: number;
 }
 
-export class KB {
+/**
+ * The ontology: the people, companies, products, organizations and topics SentiSense tracks.
+ * Reached with `client.ontology`.
+ */
+export class Ontology {
   constructor(private client: APIClient) {}
 
-  /** Get popular entities for search suggestions. */
-  async getPopularEntities(): Promise<KBEntity[]> {
-    return this.client.get("/api/v1/kb/entities/popular");
+  /** Get popular ontology entities for search suggestions. */
+  async getPopularEntities(): Promise<OntologyEntity[]> {
+    return this.client.get("/api/v1/ontology/entities/popular");
   }
 
   /**
@@ -59,6 +63,6 @@ export class KB {
     q: string,
     options?: SearchEntitiesOptions,
   ): Promise<EntitySearchResult[]> {
-    return this.client.get("/api/v1/kb/entities/search", { q, ...options });
+    return this.client.get("/api/v1/ontology/entities/search", { q, ...options });
   }
 }

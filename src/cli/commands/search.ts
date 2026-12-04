@@ -1,4 +1,4 @@
-import type { EntitySearchResult } from "../../resources/kb.js";
+import type { EntitySearchResult } from "../../resources/ontology.js";
 import type { CommandDef } from "../command.js";
 import { CliUsageError, NoMatchError } from "../errors.js";
 import { cell, doc, field, fields, type Block } from "../render/doc.js";
@@ -62,7 +62,7 @@ export const searchCommand: CommandDef = {
     const limit = typeof args.flags.limit === "number" ? args.flags.limit : undefined;
 
     const api = client();
-    const results: EntitySearchResult[] = await api.kb.searchEntities(text, {
+    const results: EntitySearchResult[] = await api.ontology.searchEntities(text, {
       ...(type ? { type } : {}),
       ...(limit === undefined ? {} : { limit }),
     });
