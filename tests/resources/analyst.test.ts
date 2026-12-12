@@ -146,7 +146,7 @@ describe("analyst.consensusHistory", () => {
               snapshotDate: "2026-08-31",
               observedAt: "2026-09-01T02:00:00Z",
               observedAtEpoch: 1788228000,
-              source: "market data provider",
+              source: "",
               countsObserved: false,
               currentPrice: 230.0,
               targetLow: 195.0,

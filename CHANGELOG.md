@@ -15,6 +15,9 @@
   `@deprecated`, so existing calls keep working and now read the ontology routes.
 - `KBEntity` is the earlier name of `OntologyEntity` and stays exported as a deprecated alias of
   the same type.
+- `source` on `AnalystConsensusHistoryPoint` is marked `@deprecated`. The API now always sends it
+  as an empty string; it stays in the type so existing code keeps working, and will be removed
+  in a future release. Stop reading it.
 
 ## 0.89.0
 

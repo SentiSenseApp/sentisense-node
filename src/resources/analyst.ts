@@ -36,6 +36,10 @@ export interface AnalystConsensusHistoryPoint {
   observedAt: string;
   /** UTC observation instant in epoch seconds. */
   observedAtEpoch: number;
+  /**
+   * @deprecated Always an empty string; do not read it. Kept so existing code keeps
+   * working, and will be removed in a future release.
+   */
   source: string;
   /**
    * `false` when the vendor panel did not come back that day and the distribution
