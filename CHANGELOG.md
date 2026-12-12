@@ -9,6 +9,11 @@
   `/api/v1/ontology/entities/...`. `/api/v1/kb` is the earlier name for these routes; it still
   works and is deprecated.
 
+### Changed
+
+- `Fundamentals.source` is `""` (an empty string) where it used to be `"PROVIDER"`: no line on
+  the period comes from the company's SEC filing. `"SEC"` and `"CURATED"` are unchanged.
+
 ### Deprecated
 
 - `client.kb` is the earlier name of `client.ontology`: the same instance, marked
