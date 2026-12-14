@@ -31,7 +31,7 @@ export class Documents {
     );
   }
 
-  /** Get document metrics for a KB entity. The rows are in `documents`. */
+  /** Get document metrics for an ontology entity. The rows are in `documents`. */
   async getByEntity(entityId: string, options?: GetByEntityOptions): Promise<DocumentSearchResponse> {
     return this.client.get(
       `/api/v1/documents/entity/${pathSegment("documents.getByEntity", "entityId", entityId)}`,

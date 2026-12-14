@@ -177,7 +177,7 @@ export class Stocks {
     );
   }
 
-  /** Get related KB entities (people, products, partners). */
+  /** Get related ontology entities (people, products, partners). */
   async getEntities(ticker: string): Promise<StockEntity[]> {
     return this.client.get(`/api/v1/stocks/${pathSegment("stocks.getEntities", "ticker", ticker)}/entities`);
   }

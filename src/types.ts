@@ -698,15 +698,7 @@ export interface Fundamentals {
    * carried no value, nor the market-capitalisation-derived estimate on the latest snapshot.
    */
   sharesOutstanding?: number | null;
-  /**
-   * Where the period's statement lines came from: `"SEC"` when at least one line comes from the
-   * company's own SEC filing, `"CURATED"` when a reviewed correction set the row, and `""` (an
-   * empty string) when no line comes from the company's SEC filing.
-   *
-   * This and the three fields below are present only on a period served from an SEC-backed
-   * record, and absent (not null) on every other period. A period that carries them today may
-   * not tomorrow. When they are absent the row does not say which source served it.
-   */
+  /** @deprecated */
   source?: "SEC" | "CURATED" | "" | (string & {});
   /**
    * SEC accession number (`0000000000-00-000000`) of the newest filing behind the period's

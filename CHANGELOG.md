@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.91.1
+
+### Deprecated
+
+- `source` on fundamentals periods.
+
+### Changed
+
+- Doc wording: "KB entity" is now "ontology entity" in doc comments.
+
 ## 0.91.0
 
 ### Added
