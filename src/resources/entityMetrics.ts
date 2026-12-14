@@ -7,6 +7,9 @@ import type {
   ServingMetric,
   MetricDistribution,
   MetricSlice,
+  MetricDimension,
+  MetricMeanByOptions,
+  MetricBaselines,
 } from "../types.js";
 
 export class EntityMetrics {
@@ -85,6 +88,65 @@ export class EntityMetrics {
   async getSlices(symbol: string, metricType: MetricType): Promise<MetricSlice[]> {
     return this.client.get(
       `/api/v2/metrics/entity/${pathSegment("entityMetrics.getSlices", "symbol", symbol)}/metric/${pathSegment("entityMetrics.getSlices", "metricType", metricType)}/slices`,
+    );
+  }
+
+  /**
+   * Get the mean of a metric per source, publisher or type over a window.
+   *
+   * Resolves to a flat object of dimension value to mean, e.g. `{ News: 0.42, Reddit: -0.05 }`.
+   * For `"sentiment"` by `"source"` each value is that source's average polarity in [-1, 1], the
+   * mean of its daily readings with each day counting once: the same numbers
+   * `getDistribution(symbol, "sentiment")` returns. Pass `weighting: "mentions"` to weight each day
+   * by its mentions instead, so each mention counts once; values with fewer than 10 mentions in the
+   * window are then left out. A window with no data resolves to `{}`.
+   *
+   * Available on every tier; each call counts against the monthly quota.
+   *
+   * @param symbol     Ticker symbol (e.g. "AAPL") or entity urlSlug (e.g. "Nancy-Pelosi").
+   * @param metricType The metric to average (e.g. "sentiment").
+   * @param dimension  What to group by: `"source"`, `"publisher"` or `"type"`.
+   * @param options    Optional window as `startTime` / `endTime` in epoch milliseconds (the API
+   *                   defaults to the last 7 days), and `weighting`.
+   * @throws {SentiSenseError} Before any request, when `symbol`, `metricType` or `dimension` is
+   *         empty, whitespace only, `"."` or `".."`.
+   */
+  async getMeanBy(
+    symbol: string,
+    metricType: MetricType,
+    dimension: MetricDimension,
+    options: MetricMeanByOptions = {},
+  ): Promise<Record<string, number>> {
+    const { startTime, endTime, weighting } = options;
+    return this.client.get(
+      `/api/v2/metrics/entity/${pathSegment("entityMetrics.getMeanBy", "symbol", symbol)}/metric/${pathSegment("entityMetrics.getMeanBy", "metricType", metricType)}/mean-by/${pathSegment("entityMetrics.getMeanBy", "dimension", dimension)}`,
+      {
+        ...(startTime !== undefined && { startTime }),
+        ...(endTime !== undefined && { endTime }),
+        ...(weighting !== undefined && { weighting }),
+      },
+    );
+  }
+
+  /**
+   * Get the weekly baselines for one entity's metric: a historical baseline (the entity against
+   * its own past) and a peer baseline (against comparable entities).
+   *
+   * `baselines` holds the types that have been computed, keyed `"HISTORICAL_WEEKLY"` and
+   * `"PEER_WEEKLY"`; `availableBaselines` lists those keys. Read the units note on
+   * `MetricBaselineWeek` before comparing a baseline with a daily reading: the baseline
+   * values are means over stored rows, not the daily series' unit.
+   *
+   * Available on every tier; each call counts against the monthly quota.
+   *
+   * @param symbol     Ticker symbol (e.g. "AAPL") or entity urlSlug (e.g. "Tim-Cook").
+   * @param metricType The metric (e.g. "sentiment" or "mentions").
+   * @throws {SentiSenseError} Before any request, when `symbol` or `metricType` is empty,
+   *         whitespace only, `"."` or `".."`.
+   */
+  async getBaselines(symbol: string, metricType: MetricType): Promise<MetricBaselines> {
+    return this.client.get(
+      `/api/v2/metrics/entity/${pathSegment("entityMetrics.getBaselines", "symbol", symbol)}/baselines/${pathSegment("entityMetrics.getBaselines", "metricType", metricType)}`,
     );
   }
 }

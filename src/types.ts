@@ -4011,6 +4011,104 @@ export interface MetricSlice {
   displayName: string;
 }
 
+/**
+ * What `entityMetrics.getMeanBy()` groups a metric by: `"source"` (News, Reddit, X, YouTube and
+ * the other tracked sources), `"publisher"`, or `"type"` (the entity's own reading, under the key
+ * `"root"`). Case-sensitive.
+ */
+export type MetricDimension = "source" | "publisher" | "type";
+
+/** Options for `EntityMetrics.getMeanBy()`. */
+export interface MetricMeanByOptions {
+  /** Start of the window (epoch milliseconds). Omit both for the API's default, the last 7 days. */
+  startTime?: number;
+  /** End of the window (epoch milliseconds). Defaults to now. */
+  endTime?: number;
+  /**
+   * `"mentions"` weights each day's reading by that day's mention count, so each mention counts
+   * once instead of each day. Sentiment only; values with fewer than 10 mentions in the window are
+   * left out. Omit it for the plain mean, where each day counts once.
+   */
+  weighting?: "mentions";
+}
+
+/** The two baselines `entityMetrics.getBaselines()` can return. */
+export type MetricBaselineType = "HISTORICAL_WEEKLY" | "PEER_WEEKLY";
+
+/**
+ * One day inside a {@link MetricBaselineWeek}.
+ *
+ * `baselineValue` is a mean over the metric rows stored for that day, breakdown rows included,
+ * so it is not in the unit of `entityMetrics.getMetrics()` (see {@link MetricBaselineWeek}).
+ */
+export interface MetricBaselineDay {
+  /** The day, `"MONDAY"` through `"SUNDAY"`. */
+  dayOfWeek: string;
+  /** Mean of the stored rows for that day, in the row unit, not the daily series' unit. */
+  baselineValue: number;
+  /** Number of stored rows behind `baselineValue` (rows, not days). */
+  dataPoints: number;
+  /**
+   * `true` when enough data stands behind the value to read it as a baseline: at least 3 stored
+   * rows for a historical baseline, enough contributing peers for a peer baseline.
+   */
+  hasReliableData: boolean;
+  [key: string]: unknown;
+}
+
+/**
+ * One week of a {@link MetricBaseline}.
+ *
+ * Units: `averageValue` and each day's `baselineValue` are plain means over the metric rows stored
+ * for the entity in that week or on that day, breakdown rows (per source and so on) included. They
+ * are not in the unit of `entityMetrics.getMetrics()`: for `"mentions"` they typically sit several
+ * to more than ten times below the daily counts. To judge whether a day is unusual, compare it with
+ * the metric's own trailing daily values, such as the 30-day median from `getMetrics()`.
+ */
+export interface MetricBaselineWeek {
+  /** ISO week label, e.g. `"2026-W50"`. */
+  weekOf: string;
+  /** Mean of the week's stored rows, in the row unit described above. */
+  averageValue: number;
+  /** Number of stored rows behind `averageValue` (rows, not days). */
+  dataPoints: number;
+  /** Start of the week (epoch milliseconds). */
+  weekStartTimestamp: number;
+  /** Per-day breakdown within the week, only the days that have rows. */
+  dailyData?: MetricBaselineDay[];
+  [key: string]: unknown;
+}
+
+/** One baseline series: the entity against its own past, or against comparable entities. */
+export interface MetricBaseline {
+  /** The metric the baseline was computed for. */
+  metricType: string;
+  /** `"HISTORICAL_WEEKLY"` (the entity's own past) or `"PEER_WEEKLY"` (its peers). */
+  baselineType: MetricBaselineType;
+  /** Peer group behind a `"PEER_WEEKLY"` baseline; `null` on `"HISTORICAL_WEEKLY"`. */
+  peerGroup: string | null;
+  /** Weekly points, oldest first. */
+  weeklyData: MetricBaselineWeek[];
+  /** When the baseline was last recomputed (epoch milliseconds). */
+  lastUpdated: number;
+  [key: string]: unknown;
+}
+
+/** Response of `entityMetrics.getBaselines()`: weekly baselines for one entity's metric. */
+export interface MetricBaselines {
+  /** The metric queried, as given. */
+  metricType: string;
+  /** The baseline types this response carries, a key of `baselines` each; empty when none has been computed. */
+  availableBaselines: MetricBaselineType[];
+  /** The baseline to show first: `"HISTORICAL_WEEKLY"`. */
+  defaultBaseline: MetricBaselineType;
+  /** A display hint for charts: whether to draw the baseline without the reader asking. */
+  showByDefault: boolean;
+  /** Baseline type to baseline. A type is absent when no baseline has been computed for it yet. */
+  baselines: Partial<Record<MetricBaselineType, MetricBaseline>>;
+  [key: string]: unknown;
+}
+
 // ── News signals: event counts and headline scores ───────────
 
 /**

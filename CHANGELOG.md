@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.91.0
+
+### Added
+
+- `entityMetrics.getMeanBy(symbol, metricType, dimension, options?)` returns the mean of a metric
+  per source, publisher or type as a `Record<string, number>`. `options` takes a window
+  (`startTime`, `endTime`) and `weighting: "mentions"`, which weights each day by its mentions so
+  each mention counts once. Typed by the new `MetricDimension` and `MetricMeanByOptions`.
+- `entityMetrics.getBaselines(symbol, metricType)` returns the weekly historical and peer baselines
+  for a metric, typed by the new `MetricBaselines`, `MetricBaseline`, `MetricBaselineWeek`,
+  `MetricBaselineDay` and `MetricBaselineType`. Baseline values are means over stored rows, not
+  the daily series' unit; the types' comments say how to compare them.
+
 ## 0.90.0
 
 ### Added

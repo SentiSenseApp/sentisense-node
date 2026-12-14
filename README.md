@@ -225,10 +225,14 @@ client.entityMetrics.getMetrics("AAPL", { metricType: "mentions", startTime: Dat
 client.entityMetrics.getDistribution("AAPL", "mentions", { dimension: "source" })  // share of mentions by source, valueType "SHARE_PERCENT"
 client.entityMetrics.getDistribution("AAPL", "sentiment")                       // mean sentiment by source, valueType "MEAN"
 client.entityMetrics.getSlices("AAPL", "mentions")                              // today only the entity's type marker; for sources, call getDistribution
+client.entityMetrics.getMeanBy("AAPL", "sentiment", "source", { weighting: "mentions" })  // mean sentiment per source, each mention counted once
+client.entityMetrics.getBaselines("AAPL", "mentions")                          // weekly historical and peer baselines
 client.stocks.getSentiment("AAPL")                                             // Score, mentions, tone by source
 ```
 
 Available metric types: `mentions`, `sentiment`, `sentisense_score`, `sentisense_rating`, `social_dominance`, `creators`, `app_review_count`, `app_rating`, `app_all_ratings_count`, `app_all_ratings_avg`. The `app_` ones take a product slug such as `"Instagram"`, not a ticker.
+
+Baseline values are means over stored rows, not the daily series' unit, so compare a day with the metric's own trailing daily values rather than with `averageValue`.
 
 Sentiment runs from -1 to 1. The SentiSense Score is sentiment weighted by attention and has no fixed range. Each point's reading is in `value`. `startTime` and `endTime` are epoch milliseconds. [Metrics API docs](https://sentisense.ai/docs/api/metrics/)
 
