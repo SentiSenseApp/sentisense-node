@@ -5419,17 +5419,19 @@ export interface PulsePerDay {
 
 export interface PulseContributor {
   driver: string;
+  /** Percent: 12.0 means 12 percent. */
   change: number;
   perDay?: PulsePerDay;
 }
 
 export interface PulseAttention {
   trend: string;
+  /** Percent: 12.0 means 12 percent. `null` when no source qualifies. */
   change?: number | null;
   anomaly?: PulseAnomaly | null;
   confidence: PulseConfidence;
   drivers: string[];
-  driverLevels: Record<string, number>;
+  driverLevels: Partial<Record<string, number>>;
   contributors: PulseContributor[];
   coverage: PulseCoverage;
 }
@@ -5444,6 +5446,7 @@ export interface PulseTrendingRow {
 }
 
 export interface PulseTrending {
+  /** ISO calendar day, YYYY-MM-DD. */
   asOf: string;
   window: string;
   kind: string;
@@ -5463,6 +5466,7 @@ export interface PulseTopPost {
   interactions: number;
 }
 
+/** One week of posts on an official account. Beta: the API may stop sending it without notice. */
 export interface PulseOfficialPosts {
   status: string;
   /** Unix epoch seconds. */
@@ -5471,6 +5475,7 @@ export interface PulseOfficialPosts {
   weekEnd: number;
   posts: number;
   interactions: number;
+  /** Percent: 12.0 means 12 percent. */
   change?: number | null;
   topPost?: PulseTopPost;
 }
@@ -5478,6 +5483,7 @@ export interface PulseOfficialPosts {
 export interface PulsePlatform {
   platform: string;
   metric: string;
+  /** Percent: 12.0 means 12 percent. */
   change?: number;
   series?: [string, number][];
 }
@@ -5493,18 +5499,21 @@ export interface PulseSocialProduct {
 export interface PulseAccountMetric {
   metric: string;
   value: number;
+  /** Percent: 12.0 means 12 percent. */
   change?: number | null;
 }
 
 export interface PulseAccount {
   platform: string;
   handle: string;
+  /** ISO calendar day, YYYY-MM-DD. */
   asOf: string;
   metrics: PulseAccountMetric[];
 }
 
 export interface PulseCompanySocial {
   company: PulseCompany;
+  /** ISO calendar day, YYYY-MM-DD. */
   asOf: string;
   window: string;
   attention: PulseAttention;
@@ -5530,6 +5539,7 @@ export interface PulseEntityRow {
   mentionsDaily: number[];
   mentions7d: number;
   mentionsPrior7d?: number;
+  /** Fraction, not a percent: 1.27 means 127 percent. Absent without a comparable prior week. */
   wow?: number;
   appReviewCount7d?: number;
   appRating?: number;
@@ -5540,6 +5550,7 @@ export interface PulseEntityRow {
 }
 
 export interface PulseEntities {
+  /** ISO 8601 timestamp, UTC. */
   asOf: string;
   windowDays: number;
   meta: PulseMeta;
@@ -5557,10 +5568,12 @@ export interface PulseUnpricedAttention {
 }
 
 export interface PulseStockProducts {
+  /** ISO 8601 timestamp, UTC. */
   asOf: string;
   ticker: string;
   name: string;
   windowDays: number;
+  /** Fraction, not a percent: -0.024 means -2.4 percent. */
   priceChange7d?: number;
   meta: PulseMeta;
   unpricedAttention: PulseUnpricedAttention[];
@@ -5589,6 +5602,7 @@ export interface PulseDiscoveryRow {
 }
 
 export interface PulseDiscoveries {
+  /** ISO 8601 timestamp, UTC. */
   asOf: string;
   meta: PulseMeta;
   rows: PulseDiscoveryRow[];
@@ -5655,7 +5669,15 @@ export interface EntityRelation {
   via?: EntityReference;
 }
 
+/**
+ * The requested entity, or one of its related entities with its `relation`. Address it by
+ * `urlSlug` and label it with `displayName`.
+ */
 export interface EntityDetailRow {
+  /**
+   * Entity id as sent by the API.
+   * @deprecated Not a stable public identifier. Use `urlSlug` to refer to an entity.
+   */
   id?: string;
   iconUrl?: string | null;
   displayName: string;
@@ -5680,9 +5702,12 @@ export interface EntityDetail {
 
 export interface WhatChangedBlock {
   op: string;
-  similarity?: number;
-  oldExcerpt?: string;
-  newExcerpt?: string;
+  /** Likeness of the two passages, 0 to 1. `null` when there is only one. */
+  similarity?: number | null;
+  /** `null` on an added passage. */
+  oldExcerpt?: string | null;
+  /** `null` on a removed passage. */
+  newExcerpt?: string | null;
   oldParagraphs?: number;
   newParagraphs?: number;
 }
@@ -5704,6 +5729,7 @@ export interface WhatChangedFiling {
   ticker: string;
   formType: string;
   accessionNo: string;
+  /** ISO calendar day, YYYY-MM-DD. */
   filedAt: string;
   reportDate: string;
   section: string;

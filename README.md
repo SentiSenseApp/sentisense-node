@@ -461,8 +461,6 @@ for (const row of tx.data.rows ?? []) console.log(row.rowId, row.name);
 
 Every tracker uses the same envelope, so render by its `viewType`. Columns we don't type yet are still on each row. [Trackers API docs](https://sentisense.ai/docs/api/trackers/)
 
-<a id="knowledge-base"></a>
-
 ### Consumer Pulse (product and brand attention)
 
 Track changes in product attention and brand mentions as signals for public companies. Trending products include both gains and declines. This is not a list of things to buy.
@@ -473,6 +471,8 @@ for (const row of result.rows) console.log(row.name, row.attention.trend);
 ```
 
 Use `client.pulse.stockProducts(ticker)` for a company's products, `client.pulse.companySocial(handle)` for social activity, `client.pulse.entities(ids)` for attention rows by slug or ticker, and `client.pulse.discoveries()` for new discoveries. [Consumer Pulse](https://sentisense.ai/docs/api/pulse/) and [Social Pulse](https://sentisense.ai/docs/api/social-pulse/)
+
+<a id="knowledge-base"></a>
 
 ### Ontology
 

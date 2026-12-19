@@ -43,9 +43,11 @@ export class Ontology {
   constructor(private client: APIClient) {}
 
   /**
-   * Consumer Pulse: look up the entity behind brand mentions by urlSlug, not ticker.
-   * Get its profile, latest metrics and relationships. Pulse measures attention
-   * to products as a signal for public companies, not a list of things to buy.
+   * Get one ontology entity by its `urlSlug`, not a ticker.
+   *
+   * Resolves to who or what it is, its curated profile, 7-day average metrics and up to
+   * eight related entities, each with the relationship that ties it to this one. Find a
+   * `urlSlug` with {@link searchEntities}.
    */
   async getEntity(entityId: string): Promise<EntityDetail> {
     return this.client.get(

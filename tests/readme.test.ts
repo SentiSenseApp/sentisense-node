@@ -179,3 +179,10 @@ describe("README metric types", () => {
     );
   });
 });
+
+describe("README anchors", () => {
+  it("opens #knowledge-base, which the API docs link to, on the Ontology section", () => {
+    const readme = readFileSync(fileURLToPath(new URL("README.md", repoRoot)), "utf8");
+    expect(readme).toContain('<a id="knowledge-base"></a>\n\n### Ontology\n');
+  });
+});
