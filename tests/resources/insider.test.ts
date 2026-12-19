@@ -23,6 +23,14 @@ const client = new SentiSense({ apiKey: "ssk_test" });
 const BASE = "https://app.sentisense.ai/api/v1/insider/trades";
 const empty = { isPreview: false, previewReason: null, data: [] };
 
+it("distinguishes plan purchases from false and missing flags", async () => {
+  const data = [{ isPlanPurchase: true }, { isPlanPurchase: false }, {}];
+  mockFetch.mockResolvedValueOnce(jsonResponse({ ...empty, data }));
+  const result = await client.insider.getTrades("NVDA");
+  const flags: (boolean | undefined)[] = result.data.map(row => row.isPlanPurchase);
+  expect(flags).toEqual([true, false, undefined]);
+});
+
 describe("insider.getTrades limit", () => {
   // Adding `limit` must not change the request an existing caller makes, so these assert
   // the whole URL rather than the absence of individual params.

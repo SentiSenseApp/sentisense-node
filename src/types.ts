@@ -77,6 +77,8 @@ export type FetchFunction = (url: string, init: FetchRequestInit) => Promise<Fet
 
 export interface StockPrice {
   ticker: string;
+  /** Cache expiration in Unix epoch seconds. */
+  expiresEpochSecond?: number;
   /** Regular-session price, delayed 15 minutes. During RTH: the most recent regular-session value. Otherwise: most recent RTH close. */
   currentPrice: number;
   change: number;
@@ -3137,6 +3139,8 @@ export interface InsiderTrade {
   directOwnership: boolean;
   /** True only when the trade was under a confirmed Rule 10b5-1 pre-planned trading plan. */
   rule10b51: boolean;
+  /** True when a plan bought the shares on the insider’s behalf (code P). */
+  isPlanPurchase?: boolean;
 }
 
 export interface ClusterBuy {

@@ -32,6 +32,13 @@ describe("stocks.list", () => {
 });
 
 describe("stocks.getPrice", () => {
+  it("reads the optional cache expiration in seconds", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ ticker: "AAPL", expiresEpochSecond: 1792512000 }));
+    const price = await client.stocks.getPrice("AAPL");
+    const expiry: number | undefined = price.expiresEpochSecond;
+    expect(expiry).toBe(1792512000);
+  });
+
   it("passes ticker as query param", async () => {
     const mockPrice = { ticker: "AAPL", price: 195.5, change: 2.3, changePercent: 1.19 };
     mockFetch.mockResolvedValueOnce(jsonResponse(mockPrice));
