@@ -30,6 +30,11 @@ export class Trackers {
   }
 
   /**
+   * Consumer Pulse: the trending-products tracker ranks mention volume and weekly growth.
+   * Use `client.pulse.trending()` for changes across attention sources, including
+   * declines. Pulse measures attention to products as a signal for public companies,
+   * not a list of things to buy.
+   *
    * Standardized snapshot envelope for one tracker.
    *
    * Returns the envelope as-is: `{ isPreview, previewReason, totalCount?, data }`.

@@ -1,6 +1,8 @@
 import type { APIClient } from "../client.js";
 import { pathSegment } from "../pathSegment.js";
 import type {
+  WhatChanged,
+  WhatChangedOptions,
   AISummary,
   ChartData,
   ChartDataPoint,
@@ -174,6 +176,20 @@ export class Stocks {
   async getSentiment(ticker: string): Promise<PreviewResponse<StockSentiment>> {
     return this.client.get(
       `/api/v1/stocks/${pathSegment("stocks.getSentiment", "ticker", ticker)}/sentiment`,
+    );
+  }
+
+  /**
+   * Consumer Pulse: compare product attention with changes in SEC risk factors.
+   * This call compares filings of the same form, newest first. Filter by 10-K
+   * or 10-Q and request 1 to 12 filings (default 4). A preview omits the diff.
+   * Pulse measures attention to products as a signal for public companies,
+   * not a list of things to buy.
+   */
+  async getWhatChanged(ticker: string, options?: WhatChangedOptions): Promise<WhatChanged> {
+    return this.client.get(
+      `/api/v1/stocks/${pathSegment("stocks.getWhatChanged", "ticker", ticker)}/what-changed`,
+      options,
     );
   }
 

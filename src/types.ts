@@ -5371,3 +5371,377 @@ export interface EtfScreenerExecuteResponse {
   matched: number;
   limit: number;
 }
+
+// Consumer Pulse, ontology detail and SEC risk-factor changes
+
+export interface PulseMeta {
+  tier: string;
+  omitted?: number;
+  maxIds?: number;
+  eligibleCount?: number;
+  productCount?: number;
+}
+
+export interface PulseCompany {
+  slug?: string;
+  name: string;
+  ticker?: string;
+  listingCoverage?: string;
+  listing?: string;
+}
+
+export interface PulseLinks {
+  social?: string;
+}
+
+export interface PulseAnomaly {
+  kind: string;
+  since: string;
+  zscore: number;
+  drivers: string[];
+}
+
+export interface PulseConfidence {
+  score: number;
+  historyDays: number;
+  driverCount: number;
+}
+
+export interface PulseCoverage {
+  status: string;
+  observedThrough?: string | null;
+}
+
+export interface PulsePerDay {
+  current: number;
+  baseline: number;
+}
+
+export interface PulseContributor {
+  driver: string;
+  change: number;
+  perDay?: PulsePerDay;
+}
+
+export interface PulseAttention {
+  trend: string;
+  change?: number | null;
+  anomaly?: PulseAnomaly | null;
+  confidence: PulseConfidence;
+  drivers: string[];
+  driverLevels: Record<string, number>;
+  contributors: PulseContributor[];
+  coverage: PulseCoverage;
+}
+
+export interface PulseTrendingRow {
+  slug: string;
+  name: string;
+  kind: string;
+  company?: PulseCompany | null;
+  attention: PulseAttention;
+  links: PulseLinks;
+}
+
+export interface PulseTrending {
+  asOf: string;
+  window: string;
+  kind: string;
+  rows: PulseTrendingRow[];
+  meta: PulseMeta;
+  isPreview: boolean;
+  previewReason?: string;
+  withheldFields?: string[];
+  upgrade?: UpgradeHint;
+  totalCount?: number;
+}
+
+export interface PulseTopPost {
+  url: string;
+  /** Unix epoch seconds. */
+  publishedAt: number;
+  interactions: number;
+}
+
+export interface PulseOfficialPosts {
+  status: string;
+  /** Unix epoch seconds. */
+  weekStart: number;
+  /** Unix epoch seconds. */
+  weekEnd: number;
+  posts: number;
+  interactions: number;
+  change?: number | null;
+  topPost?: PulseTopPost;
+}
+
+export interface PulsePlatform {
+  platform: string;
+  metric: string;
+  change?: number;
+  series?: [string, number][];
+}
+
+export interface PulseSocialProduct {
+  slug: string;
+  name: string;
+  attention: PulseAttention;
+  platforms: PulsePlatform[];
+  officialPosts?: PulseOfficialPosts;
+}
+
+export interface PulseAccountMetric {
+  metric: string;
+  value: number;
+  change?: number | null;
+}
+
+export interface PulseAccount {
+  platform: string;
+  handle: string;
+  asOf: string;
+  metrics: PulseAccountMetric[];
+}
+
+export interface PulseCompanySocial {
+  company: PulseCompany;
+  asOf: string;
+  window: string;
+  attention: PulseAttention;
+  products: PulseSocialProduct[];
+  accounts: PulseAccount[];
+  links: PulseLinks;
+  meta: PulseMeta;
+  officialPosts?: PulseOfficialPosts;
+  isPreview: boolean;
+  previewReason?: string;
+  withheldFields?: string[];
+  upgrade?: UpgradeHint;
+  sampleCompany?: boolean;
+}
+
+export interface PulseEntityRow {
+  urlSlug: string;
+  name: string;
+  type: string;
+  parentTicker?: string;
+  parentListingCoverage?: string;
+  parentListing?: string;
+  mentionsDaily: number[];
+  mentions7d: number;
+  mentionsPrior7d?: number;
+  wow?: number;
+  appReviewCount7d?: number;
+  appRating?: number;
+  sentiment?: number;
+  sentimentDelta7d?: number;
+  unpricedAttention?: boolean;
+  description?: string;
+}
+
+export interface PulseEntities {
+  asOf: string;
+  windowDays: number;
+  meta: PulseMeta;
+  rows: PulseEntityRow[];
+  isPreview: boolean;
+  previewReason?: string;
+  withheldFields?: string[];
+  upgrade?: UpgradeHint;
+}
+
+export interface PulseUnpricedAttention {
+  urlSlug?: string;
+  name: string;
+  flaggedOn: string;
+}
+
+export interface PulseStockProducts {
+  asOf: string;
+  ticker: string;
+  name: string;
+  windowDays: number;
+  priceChange7d?: number;
+  meta: PulseMeta;
+  unpricedAttention: PulseUnpricedAttention[];
+  products: PulseEntityRow[];
+  isPreview: boolean;
+  previewReason?: string;
+  withheldFields?: string[];
+  upgrade?: UpgradeHint;
+  sampleCompany?: boolean;
+}
+
+export interface PulseDiscoveryRow {
+  name: string;
+  relation: string;
+  state: string;
+  discoveredOn: string;
+  confidence: number;
+  mentionCount: number;
+  distinctDocCount: number;
+  groundingTier?: string;
+  parentName?: string;
+  parentTicker?: string;
+  parentListingCoverage?: string;
+  parentListing?: string;
+  urlSlug?: string;
+}
+
+export interface PulseDiscoveries {
+  asOf: string;
+  meta: PulseMeta;
+  rows: PulseDiscoveryRow[];
+}
+
+export interface EntityReference {
+  name: string;
+  urlSlug?: string | null;
+  type: string;
+  ticker?: string;
+  listingCoverage?: string;
+  listing?: string;
+}
+
+export interface EntityModelLine {
+  name: string;
+  urlSlug?: string | null;
+  introduced?: string;
+  retired?: string;
+}
+
+export interface EntityRole {
+  role: string;
+  since?: string;
+  until?: string;
+  company: EntityReference;
+}
+
+export interface EntityFounding {
+  year?: string;
+  company: EntityReference;
+}
+
+export interface EntityProfile {
+  about?: string;
+  aliases?: string[];
+  maker?: EntityReference;
+  family?: EntityReference;
+  introduced?: string;
+  retired?: string;
+  modelLines?: EntityModelLine[];
+  appStoreUrl?: string;
+  xHandle?: string;
+  roles?: EntityRole[];
+  founderOf?: EntityFounding[];
+  nationality?: string;
+  founded?: string;
+  headquarters?: string;
+}
+
+export interface EntityRelationProperties {
+  role?: string;
+  since?: string;
+  until?: string;
+  year?: string;
+  introduced?: string;
+  retired?: string;
+}
+
+export interface EntityRelation {
+  type: string;
+  direction: string;
+  properties?: EntityRelationProperties;
+  via?: EntityReference;
+}
+
+export interface EntityDetailRow {
+  id?: string;
+  iconUrl?: string | null;
+  displayName: string;
+  type: string;
+  urlSlug?: string | null;
+  relatedStock?: string | null;
+  title?: string | null;
+  category?: string | null;
+  listingCoverage?: string;
+  listing?: string;
+  appId?: string;
+  relation?: EntityRelation;
+}
+
+export interface EntityDetail {
+  entity: EntityDetailRow;
+  description?: string;
+  profile?: EntityProfile;
+  latestMetrics: Partial<Record<string, number>>;
+  relatedEntities: EntityDetailRow[];
+}
+
+export interface WhatChangedBlock {
+  op: string;
+  similarity?: number;
+  oldExcerpt?: string;
+  newExcerpt?: string;
+  oldParagraphs?: number;
+  newParagraphs?: number;
+}
+
+export interface WhatChangedDiff {
+  blocks: WhatChangedBlock[];
+  paragraphsAdded: number;
+  paragraphsRemoved: number;
+  paragraphsModified: number;
+  charsAdded: number;
+  charsRemoved: number;
+  changedRatio: number;
+  noveltyRatio: number;
+  topNewTerms: string[];
+  identical: boolean;
+}
+
+export interface WhatChangedFiling {
+  ticker: string;
+  formType: string;
+  accessionNo: string;
+  filedAt: string;
+  reportDate: string;
+  section: string;
+  materialityScore: number;
+  materialityLabel?: string;
+  noMaterialChanges: boolean;
+  edgarUrl: string;
+  diff?: WhatChangedDiff;
+}
+
+export interface WhatChanged extends PreviewResponse<WhatChangedFiling[]> {
+  previewReason: string | null;
+}
+
+export interface PulseTrendingOptions {
+  window?: "7d" | "30d";
+  kind?: "product" | "company";
+  limit?: number;
+}
+
+export interface PulseCompanySocialOptions {
+  window?: "7d" | "30d";
+  series?: boolean;
+}
+
+export interface PulseEntitiesOptions {
+  days?: number;
+}
+
+export interface PulseStockProductsOptions {
+  days?: number;
+}
+
+export interface PulseDiscoveriesOptions {
+  limit?: number;
+}
+
+export interface WhatChangedOptions {
+  form?: "10-K" | "10-Q";
+  limit?: number;
+}

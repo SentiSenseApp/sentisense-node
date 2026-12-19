@@ -19,6 +19,7 @@ import { Insider } from "./resources/insider.js";
 import { Politicians } from "./resources/politicians.js";
 import { Insights } from "./resources/insights.js";
 import { Institutional } from "./resources/institutional.js";
+import { Pulse } from "./resources/pulse.js";
 import { Ontology } from "./resources/ontology.js";
 import { MarketMoodResource } from "./resources/marketMood.js";
 import { MarketSummaryResource } from "./resources/marketSummary.js";
@@ -316,7 +317,8 @@ export class SentiSense implements APIClient {
   readonly newsSignals: NewsSignals;
   readonly marketMood: MarketMoodResource;
   readonly marketSummary: MarketSummaryResource;
-  /** The ontology: popular entities and entity search. */
+  readonly pulse: Pulse;
+  /** The ontology: entity detail, popular entities and search. */
   readonly ontology: Ontology;
   /**
    * The same instance as `ontology`, under its earlier name.
@@ -360,6 +362,7 @@ export class SentiSense implements APIClient {
     this.newsSignals = new NewsSignals(this);
     this.marketMood = new MarketMoodResource(this);
     this.marketSummary = new MarketSummaryResource(this);
+    this.pulse = new Pulse(this);
     this.ontology = new Ontology(this);
     this.kb = this.ontology;
     this.indexes = new Indexes(this);

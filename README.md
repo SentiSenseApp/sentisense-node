@@ -143,7 +143,7 @@ if (!status.ok) console.log(status.error?.message); // the DNS, connection, prox
 
 Most methods resolve to the data itself. Two kinds of response wrap it, and the return types say which, so `.data` and `.documents` type-check without a cast.
 
-**1. Tier-gated endpoints return a preview envelope.** The payload is in `data`. `isPreview` says whether your plan got a shortened version, and `totalCount` is the full size when the server knows it. These are the methods that return it:
+**1. Tier-gated endpoints return a preview envelope.** Consumer Pulse is an exception. It puts preview fields beside `rows` or `products`. For the methods below, the payload is in `data`. `isPreview` says whether your plan got a shortened version, and `totalCount` is the full size when the server knows it. These are the methods that return it:
 
 | Namespace | Methods |
 |-----------|---------|
@@ -157,7 +157,7 @@ Most methods resolve to the data itself. Two kinds of response wrap it, and the 
 | `newsSignals` | `getEventCounts` `getMarketEventCounts` `getHeadlineScores` `getMarketHeadlineScores` |
 | `options` | `getOverview` |
 | `politicians` | `getActivity` `getFilings` `getMembers` `getMember` |
-| `stocks` | `getSentiment` `getKpis` `getOptionsSummary` `getOptionsHistory` `getOptionsIntradayHistory` |
+| `stocks` | `getWhatChanged` `getSentiment` `getKpis` `getOptionsSummary` `getOptionsHistory` `getOptionsIntradayHistory` |
 
 ```typescript
 const flows = await client.institutional.getFlows();
@@ -189,6 +189,7 @@ client.stocks.getChart("AAPL", { timeframe: "6M" })        // price bars
 client.stocks.getMarketStatus()                            // is the market open
 client.stocks.getSimilar("AAPL")                           // peers
 client.stocks.getEtfs("NVDA", { limit: 5 })                // ETFs that hold it, heaviest weight first
+client.stocks.getWhatChanged("MSFT", { form: "10-K", limit: 2 }) // compare SEC risk factors across filings
 client.stocks.getGraph("AAPL", { depth: 1 })               // people, products and peers
 client.stocks.getEntities("AAPL")                          // entities linked to the stock
 client.stocks.getAISummary("AAPL", { depth: "deep" })      // our research report
@@ -462,9 +463,21 @@ Every tracker uses the same envelope, so render by its `viewType`. Columns we do
 
 <a id="knowledge-base"></a>
 
+### Consumer Pulse (product and brand attention)
+
+Track changes in product attention and brand mentions as signals for public companies. Trending products include both gains and declines. This is not a list of things to buy.
+
+```typescript
+const result = await client.pulse.trending({ window: "7d", kind: "product", limit: 10 });
+for (const row of result.rows) console.log(row.name, row.attention.trend);
+```
+
+Use `client.pulse.stockProducts(ticker)` for a company's products, `client.pulse.companySocial(handle)` for social activity, `client.pulse.entities(ids)` for attention rows by slug or ticker, and `client.pulse.discoveries()` for new discoveries. [Consumer Pulse](https://sentisense.ai/docs/api/pulse/) and [Social Pulse](https://sentisense.ai/docs/api/social-pulse/)
+
 ### Ontology
 
 ```typescript
+client.ontology.getEntity("Google-Maps")                            // profile and relationships by urlSlug, not ticker
 client.ontology.getPopularEntities()                                  // the most-followed people, products and companies
 client.ontology.searchEntities("Tesla", { type: "company", limit: 5 }) // turn a name into a ticker and slug
 ```

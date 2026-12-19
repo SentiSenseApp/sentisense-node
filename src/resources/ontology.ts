@@ -1,5 +1,6 @@
 import type { APIClient } from "../client.js";
-import type { OntologyEntity } from "../types.js";
+import { pathSegment } from "../pathSegment.js";
+import type { EntityDetail, OntologyEntity } from "../types.js";
 
 /** Public entity types the search `type` filter accepts, and that come back on a hit. */
 export type EntitySearchType =
@@ -40,6 +41,17 @@ export interface SearchEntitiesOptions {
  */
 export class Ontology {
   constructor(private client: APIClient) {}
+
+  /**
+   * Consumer Pulse: look up the entity behind brand mentions by urlSlug, not ticker.
+   * Get its profile, latest metrics and relationships. Pulse measures attention
+   * to products as a signal for public companies, not a list of things to buy.
+   */
+  async getEntity(entityId: string): Promise<EntityDetail> {
+    return this.client.get(
+      `/api/v1/ontology/entities/${pathSegment("ontology.getEntity", "entityId", entityId)}`,
+    );
+  }
 
   /** Get popular ontology entities for search suggestions. */
   async getPopularEntities(): Promise<OntologyEntity[]> {
