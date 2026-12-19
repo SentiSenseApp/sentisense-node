@@ -87,6 +87,8 @@ npx -y sentisense@latest health          # checks your key and the connection
 
 **A key with no signup.** `npx -y sentisense@latest init` prints `SENTISENSE_API_KEY=<key>` and a command to try it with. The key is temporary and rate-limited. To keep it, open the link it prints and sign in or create a free account; the same key then stays yours. `init` writes nothing into your project, and if a key is already configured it says so instead of making a new one. To tell apart machines that share a network, `init` sends a random id and stores it as `install-id` in the CLI's config directory (`~/.config/sentisense`). It is not derived from you or your machine.
 
+**Behind a proxy.** If `HTTPS_PROXY` is set and `init` cannot connect, try `NODE_USE_ENV_PROXY=1 npx sentisense init` on a Node version that supports environment proxies. Set the variable for subsequent CLI calls too.
+
 **Output.** Commands print a readable layout in a terminal and plain text when piped. `--json` prints the API's JSON, under one key per call when a command makes several, so `isPreview` and `totalCount` are still there for `jq`. `--full` shows every column. In `quote NVDA ZZZZQ AAPL`, a ticker that fails is named on stderr and the rest still print, with that ticker's exit code.
 
 Exit codes:

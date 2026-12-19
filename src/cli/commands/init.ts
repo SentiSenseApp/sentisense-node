@@ -1,5 +1,5 @@
-import { AuthenticationError, NotFoundError, RateLimitError, SentiSenseError } from "../../errors.js";
-import type { CommandDef } from "../command.js";
+import { AuthenticationError, NetworkError, NotFoundError, RateLimitError, SentiSenseError } from "../../errors.js";
+import type { CommandDef, CommandInput } from "../command.js";
 import { maskKey, readOrCreateInstallId } from "../config.js";
 import { createClient } from "../context.js";
 import { CliCommandError, CliUsageError, EXIT, KEY_URL } from "../errors.js";
@@ -66,13 +66,22 @@ function isProvisionedKey(value: unknown): value is ProvisionedKey {
 }
 
 /** Ask the API for a temporary key. Every refusal becomes one error with the way forward. */
-async function mintKey(context: Parameters<typeof createClient>[0]): Promise<ProvisionedKey> {
+async function mintKey({ context, io }: CommandInput): Promise<ProvisionedKey> {
   const client = createClient(context, { anonymous: true });
   const installId = readOrCreateInstallId(context.configDir);
   let answer: unknown;
   try {
     answer = await client.post<unknown>(PROVISION_PATH, {}, installId ? { [CLIENT_ID_HEADER]: installId } : undefined);
   } catch (error) {
+    const { HTTPS_PROXY, https_proxy, HTTP_PROXY, http_proxy, NODE_USE_ENV_PROXY } = io.env;
+    if (error instanceof NetworkError && NODE_USE_ENV_PROXY !== "1" &&
+        (HTTPS_PROXY || https_proxy || HTTP_PROXY || http_proxy)) {
+      throw new CliCommandError(
+        error.message,
+        "check your proxy settings and try NODE_USE_ENV_PROXY=1 npx sentisense init on a Node version that supports it.",
+        EXIT.NETWORK,
+      );
+    }
     // 404: the endpoint is switched off. 401: a server that predates it, where every keyless call
     // is refused. Either way, this server does not hand out keys here.
     if (error instanceof NotFoundError || (error instanceof AuthenticationError && error.status === 401)) {
@@ -140,7 +149,8 @@ export const initCommand: CommandDef = {
   flags: {
     new: { type: "boolean", describe: "Ask for a fresh temporary key even when one is already configured" },
   },
-  async run({ args, context }) {
+  async run(input) {
+    const { args, context } = input;
     if (args.positionals.length > 0) {
       throw new CliUsageError(`init takes no arguments, got "${args.positionals[0]}".`, "run it as: sentisense init");
     }
@@ -162,7 +172,7 @@ export const initCommand: CommandDef = {
       };
     }
 
-    const minted = await mintKey(context);
+    const minted = await mintKey(input);
     const keepWindow = minted.keepUntil ? `; it works until ${formatUtc(minted.keepUntil)}, even after the key stops` : "";
     const starter = starterCommand(minted.apiKey);
     return {

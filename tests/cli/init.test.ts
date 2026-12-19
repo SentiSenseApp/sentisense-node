@@ -108,6 +108,29 @@ describe("sentisense init", () => {
     }
   });
 
+  it.each(["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"])(
+    "suggests environment proxy support after a connection failure with %s",
+    async (variable) => {
+      const proxy = "http://proxy.example:3128";
+      const fetch = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
+      const result = await run(["init", "--json"], { fetch, env: { [variable]: proxy }, configDir });
+      expect(result.code).toBe(6);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toMatch(/next: .*NODE_USE_ENV_PROXY=1 npx sentisense init/);
+      expect(result.stderr).not.toContain(proxy);
+      expect(fetch).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("keeps the network advice when no proxy is set or support is already enabled", async () => {
+    for (const env of [{}, { HTTPS_PROXY: "http://proxy.example", NODE_USE_ENV_PROXY: "1" }]) {
+      const fetch = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
+      const result = await run(["init"], { fetch, env, configDir });
+      expect(result.code).toBe(6);
+      expect(result.stderr).toMatch(/next: check the network/);
+    }
+  });
+
   it("prints no starter command when it makes no key", async () => {
     const result = await run(["init", "--plain"], { fetch: mintRoute(), env: { SENTISENSE_API_KEY: OTHER }, configDir });
     expect(result.stdout).not.toContain("npx sentisense sentiment");
