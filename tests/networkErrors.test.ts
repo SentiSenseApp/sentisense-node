@@ -8,7 +8,7 @@ import SentiSense, {
 
 // Failures with no HTTP response used to surface as a bare "fetch failed": no status, no
 // code, no cause, and never retried. They are now a NetworkError carrying the reason undici
-// buries in `cause`, a short `code`, the original error as `cause`, and they are retried.
+// buries in `cause`, a short `code` and the original error as `cause`.
 
 const mockFetch = vi.fn();
 
@@ -102,7 +102,7 @@ describe("NetworkError", () => {
     expect(err.name).toBe("NetworkError");
     expect(err.status).toBeUndefined();
     expect(err.code).toBe("ENOTFOUND");
-    expect(err.message).toBe("Could not reach app.sentisense.ai: getaddrinfo ENOTFOUND app.sentisense.ai");
+    expect(err.message).toBe("Could not reach app.sentisense.ai: DNS lookup failed. getaddrinfo ENOTFOUND app.sentisense.ai");
     expect(err.cause).toBe(original);
     expect(err.body).toBeUndefined();
   });
@@ -113,6 +113,7 @@ describe("NetworkError", () => {
     const err = await caught(new SentiSense({ apiKey: "ssk_test", maxRetries: 0 }).stocks.list());
 
     expect(err.code).toBe("ECONNREFUSED");
+    expect(err.message).toContain("Connection refused");
     expect(err.message).toContain("connect ECONNREFUSED 127.0.0.1:443");
   });
 
@@ -239,10 +240,31 @@ describe("NetworkError", () => {
   });
 });
 
+function droppedConnection(): TypeError {
+  return withCause(new TypeError("fetch failed"), systemError("read ECONNRESET", "ECONNRESET"));
+}
+
 describe("retries on network failures", () => {
+  it.each([
+    ["ECONNREFUSED", refusedEverywhere()],
+    ["ENOTFOUND", dnsFailure()],
+    ["EAI_AGAIN", systemError("getaddrinfo EAI_AGAIN", "EAI_AGAIN")],
+  ] as const)("fails on the first %s without backoff", async (code, original) => {
+    vi.useFakeTimers();
+    mockFetch.mockRejectedValue(original);
+    const pending = caught(new SentiSense({ apiKey: "ssk_test" }).stocks.list());
+    await vi.runAllTimersAsync();
+    const err = await pending;
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(err).toBeInstanceOf(NetworkError);
+    expect(err.code).toBe(code);
+    expect(err.cause).toBe(original);
+    expect(err.message).not.toContain("attempts");
+  });
+
   it("retries a dropped connection with backoff and returns the next answer", async () => {
     vi.useFakeTimers();
-    mockFetch.mockRejectedValueOnce(dnsFailure()).mockResolvedValueOnce(jsonResponse(["AAPL"]));
+    mockFetch.mockRejectedValueOnce(droppedConnection()).mockResolvedValueOnce(jsonResponse(["AAPL"]));
 
     const pending = new SentiSense({ apiKey: "ssk_test", maxRetries: 3 }).stocks.list();
     await vi.advanceTimersByTimeAsync(999);
@@ -276,7 +298,7 @@ describe("retries on network failures", () => {
   it("gives up after maxRetries and says how many attempts it made", async () => {
     vi.useFakeTimers();
     mockFetch.mockImplementation(async () => {
-      throw refusedEverywhere();
+      throw droppedConnection();
     });
 
     const pending = caught(new SentiSense({ apiKey: "ssk_test", maxRetries: 2 }).stocks.list());
@@ -289,7 +311,7 @@ describe("retries on network failures", () => {
   });
 
   it("fails at once with maxRetries 0", async () => {
-    mockFetch.mockRejectedValue(dnsFailure());
+    mockFetch.mockRejectedValue(droppedConnection());
 
     const err = await caught(new SentiSense({ apiKey: "ssk_test", maxRetries: 0 }).stocks.list());
 
@@ -300,7 +322,7 @@ describe("retries on network failures", () => {
   it("retries a screener run (POST) like any other call", async () => {
     vi.useFakeTimers();
     mockFetch
-      .mockRejectedValueOnce(dnsFailure())
+      .mockRejectedValueOnce(droppedConnection())
       .mockResolvedValueOnce(jsonResponse({ results: [], matched: 0, limit: 100 }));
 
     const pending = new SentiSense({ apiKey: "ssk_test", maxRetries: 1 }).screener.run({ plan: { filters: [] } });

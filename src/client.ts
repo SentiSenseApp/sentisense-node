@@ -155,6 +155,10 @@ function isNetworkFailure(error: unknown, timedOut: boolean): boolean {
   return error instanceof TypeError && /fetch|network|load failed|terminated/i.test(error.message);
 }
 
+function isLookupFailure(code?: string): boolean {
+  return code === "ENOTFOUND" || code?.startsWith("EAI_") === true;
+}
+
 const TIMEOUT_CODES = new Set([
   "ETIMEDOUT",
   "ERR_SOCKET_CONNECTION_TIMEOUT",
@@ -533,14 +537,11 @@ export class SentiSense implements APIClient {
           // A body that is not JSON, or a request fetch refused to build: retrying cannot help.
           throw this.requestError(error);
         }
-        // No usable response arrived (DNS, refused or dropped connection, proxy, TLS,
-        // timeout). Retry with the same backoff as a server error, then throw it with the
-        // reason fetch buried in its cause.
-        if (attempt < maxRetries) {
-          delayMs = backoffMs(attempt);
-          continue;
+        const failure = this.networkError(error, url, controller.signal.aborted, attempt + 1);
+        if (failure.code === "ECONNREFUSED" || isLookupFailure(failure.code) || attempt >= maxRetries) {
+          throw failure;
         }
-        throw this.networkError(error, url, controller.signal.aborted, attempt + 1);
+        delayMs = backoffMs(attempt);
       } finally {
         clearTimeout(timer);
       }
@@ -574,7 +575,8 @@ export class SentiSense implements APIClient {
     }
     const { reason, code } = describeNetworkFailure(error);
     const hint = proxyHint(this.customFetch === undefined);
-    const message = `Could not reach ${host}: ${reason}${tries}`;
+    const detail = code === "ECONNREFUSED" ? "Connection refused. " : isLookupFailure(code) ? "DNS lookup failed. " : "";
+    const message = `Could not reach ${host}: ${detail}${reason}${tries}`;
     return new NetworkError(
       hint ? `${message}${/[.!?]$/.test(message) ? "" : "."}${hint}` : message,
       code,

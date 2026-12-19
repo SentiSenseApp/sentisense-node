@@ -164,8 +164,8 @@ export class TemporarilyUnavailableError extends SentiSenseError {
 
 /**
  * No HTTP response arrived: a DNS failure, a refused or dropped connection, a proxy that refused
- * the tunnel, a TLS failure, or no answer within `timeout`. The client retries these up to
- * `maxRetries` times with backoff, as it does a server error, before throwing.
+ * the tunnel, a TLS failure, or no answer within `timeout`. Failed DNS lookups and refused
+ * connections fail immediately. Other network errors retry up to `maxRetries` times with backoff.
  *
  * `status` is `undefined`, because no response arrived. `code` names the failure, with the same
  * values as the Python SDK: `"timeout"` when no response arrived in time (the client's
