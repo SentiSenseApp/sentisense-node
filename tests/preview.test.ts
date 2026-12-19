@@ -21,3 +21,12 @@ it("preserves withheld paths, an empty list or an absent field", async () => {
     expect((await client.insider.getTrades("NVDA")).withheldFields).toEqual(withheldFields);
   }
 });
+
+it("accepts new reason strings and keeps null for full responses", () => {
+  const reasons: PreviewResponse<unknown>["previewReason"][] = ["PRO_REQUIRED", "NEW_REASON", null];
+  expectTypeOf<TrackerSnapshotResponse["previewReason"]>().toEqualTypeOf<typeof reasons[number]>();
+  expectTypeOf<InstitutionListResponse["previewReason"]>().toEqualTypeOf<typeof reasons[number]>();
+  expectTypeOf<PoliticianDirectoryResponse["previewReason"]>().toEqualTypeOf<typeof reasons[number]>();
+  expectTypeOf<InsightPreviewResponse["previewReason"]>().toMatchTypeOf<string>();
+  expectTypeOf<string>().toMatchTypeOf<InsightPreviewResponse["previewReason"]>();
+});

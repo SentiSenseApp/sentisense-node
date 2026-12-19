@@ -3075,10 +3075,12 @@ export interface InstitutionList {
   institutions: InstitutionSummary[];
 }
 
+type PreviewReason = "PRO_REQUIRED" | "LOGIN_REQUIRED" | (string & {});
+
 /** Wire envelope for the discovery list (always full, never a preview). */
 export interface InstitutionListResponse {
   isPreview: boolean;
-  previewReason: "PRO_REQUIRED" | null;
+  previewReason: PreviewReason | null;
   /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
   withheldFields?: string[];
   data: InstitutionList;
@@ -3290,7 +3292,7 @@ export interface PoliticianDirectory {
 /** Wire envelope for the directory (always full, never a preview). */
 export interface PoliticianDirectoryResponse {
   isPreview: boolean;
-  previewReason: "PRO_REQUIRED" | null;
+  previewReason: PreviewReason | null;
   /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
   withheldFields?: string[];
   data: PoliticianDirectory;
@@ -3854,7 +3856,7 @@ export interface DossierAllowance {
 
 export interface PreviewResponse<T> {
   isPreview: boolean;
-  previewReason: "PRO_REQUIRED" | null;
+  previewReason: PreviewReason | null;
   /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
   withheldFields?: string[];
   /**
@@ -4541,7 +4543,7 @@ export interface LockedInsight {
  */
 export interface InsightPreviewResponse {
   isPreview: true;
-  previewReason: "PRO_REQUIRED";
+  previewReason: PreviewReason;
   /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
   withheldFields?: string[];
   /** Full insight objects for the top N results. */
@@ -4887,8 +4889,8 @@ export interface TrackerSnapshot {
  */
 export interface TrackerSnapshotResponse {
   isPreview: boolean;
-  /** `"PRO_REQUIRED"` for FREE callers on a gated tracker; otherwise `null`. */
-  previewReason: "PRO_REQUIRED" | null;
+  /** A Free key gets `"PRO_REQUIRED"` on a gated tracker. Full responses carry `null`. */
+  previewReason: PreviewReason | null;
   /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
   withheldFields?: string[];
   /** Full row count before truncation. Only set on preview responses. */
