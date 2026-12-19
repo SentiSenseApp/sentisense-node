@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.92.0
+
+### Added
+
+- `StockPrice.expiresEpochSecond` gives the cache expiration in Unix seconds.
+  `InsiderTrade.isPlanPurchase` flags purchases made by a plan. Both fields are optional.
+- Free previews can include `withheldFields`, a list of paths masked, omitted or shortened.
+  An empty list means nothing was withheld. `previewReason` accepts new strings.
+
+### Fixed
+
+- Refused connections and failed DNS lookups now throw `NetworkError` immediately.
+  Timeouts, dropped connections, rate limits and server errors keep their existing retry behavior.
+- `init --json` returns the key once in `apiKey`. Set `SENTISENSE_API_KEY` before running
+  the returned `starterCommand`.
+- When a proxy is configured and `init` cannot connect, the CLI suggests `NODE_USE_ENV_PROXY=1`.
+
 ## 0.91.1
 
 ### Deprecated
