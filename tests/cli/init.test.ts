@@ -82,17 +82,18 @@ describe("sentisense init", () => {
       keepUntil: 1793462400,
       keepUrl: KEEP_URL,
       limits: { requestsPerMinute: 10, requestsPerDay: 500, requestsTotal: 1000 },
-      starterCommand: `npx sentisense sentiment TSLA --api-key ${KEY}`,
+      starterCommand: 'npx sentisense sentiment TSLA --api-key "$SENTISENSE_API_KEY"',
       docs: { llms: "https://sentisense.ai/llms.txt", skill: "https://sentisense.ai/skill.md" },
     });
   });
 
-  it("prints a starter command that is a real command and runs with the new key alone", async () => {
+  it("keeps the key only in apiKey and runs the JSON command after shell expansion", async () => {
     const minted = await run(["init", "--json"], { fetch: mintRoute(), configDir });
-    const starter: string = JSON.parse(minted.stdout).starterCommand;
+    const { apiKey, envVar, starterCommand, ...rest } = JSON.parse(minted.stdout);
+    expect(apiKey).toBe(KEY);
+    expect(JSON.stringify({ envVar, starterCommand, ...rest })).not.toContain(KEY);
+    const starter = starterCommand.replace(`"$${envVar}"`, apiKey);
     expect(starter.startsWith("npx sentisense ")).toBe(true);
-
-    // Run exactly what was printed, with no key in the environment and none stored.
     const argv = starter.slice("npx sentisense ".length).split(" ");
     const fetch = routeFetch([
       [/\/api\/v1\/stocks\/TSLA\/sentiment/, { isPreview: false, previewReason: null, data: { ticker: "TSLA" } }],

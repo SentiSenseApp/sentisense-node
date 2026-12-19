@@ -174,7 +174,7 @@ export const initCommand: CommandDef = {
         keepUntil: minted.keepUntil ?? null,
         keepUrl: minted.keepUrl,
         limits: minted.limits ?? null,
-        starterCommand: starter,
+        starterCommand: starterCommand(`"$${ENV_VAR}"`),
         docs: { llms: LLMS_URL, skill: SKILL_URL },
       },
       doc: doc(
