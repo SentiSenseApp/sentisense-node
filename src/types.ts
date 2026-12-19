@@ -11,8 +11,9 @@ export interface SentiSenseOptions {
   /** Milliseconds to wait for each response. Default 30000. */
   timeout?: number;
   /**
-   * Retries for the per-minute 429, server errors, dropped connections and timeouts, with
-   * backoff. Default 3. Set 0 to handle them yourself.
+   * Retries with backoff for temporary DNS failures (`EAI_AGAIN`), dropped connections,
+   * timeouts, per-minute 429s and server errors. Refused connections and unknown hosts
+   * (`ENOTFOUND` or `EAI_NONAME`) fail immediately. Default 3. Set 0 to handle retries yourself.
    */
   maxRetries?: number;
   /**
@@ -3143,7 +3144,7 @@ export interface InsiderTrade {
   directOwnership: boolean;
   /** True only when the trade was under a confirmed Rule 10b5-1 pre-planned trading plan. */
   rule10b51: boolean;
-  /** True when a plan bought the shares on the insider’s behalf (code P). */
+  /** True when a plan bought the shares on the insider's behalf (code P). */
   isPlanPurchase?: boolean;
 }
 

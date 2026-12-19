@@ -49,10 +49,10 @@ const AggregateErrorCtor = (
 ).AggregateError;
 
 /** What Node's fetch throws on a DNS failure. */
-function dnsFailure(): TypeError {
+function dnsFailure(code = "ENOTFOUND"): TypeError {
   return withCause(
     new TypeError("fetch failed"),
-    systemError("getaddrinfo ENOTFOUND app.sentisense.ai", "ENOTFOUND"),
+    systemError(`getaddrinfo ${code} app.sentisense.ai`, code),
   );
 }
 
@@ -248,7 +248,7 @@ describe("retries on network failures", () => {
   it.each([
     ["ECONNREFUSED", refusedEverywhere()],
     ["ENOTFOUND", dnsFailure()],
-    ["EAI_AGAIN", systemError("getaddrinfo EAI_AGAIN", "EAI_AGAIN")],
+    ["EAI_NONAME", dnsFailure("EAI_NONAME")],
   ] as const)("fails on the first %s without backoff", async (code, original) => {
     vi.useFakeTimers();
     mockFetch.mockRejectedValue(original);
@@ -260,6 +260,32 @@ describe("retries on network failures", () => {
     expect(err.code).toBe(code);
     expect(err.cause).toBe(original);
     expect(err.message).not.toContain("attempts");
+  });
+
+  it("exhausts retries on temporary DNS failures and keeps EAI_AGAIN", async () => {
+    vi.useFakeTimers();
+    const original = dnsFailure("EAI_AGAIN");
+    mockFetch.mockRejectedValue(original);
+    const pending = caught(new SentiSense({ apiKey: "ssk_test" }).stocks.list());
+    await vi.runAllTimersAsync();
+    const err = await pending;
+
+    expect(mockFetch).toHaveBeenCalledTimes(4);
+    expect(err).toBeInstanceOf(NetworkError);
+    expect(err.code).toBe("EAI_AGAIN");
+    expect(err.cause).toBe(original);
+    expect(err.message).toContain("gave up after 4 attempts");
+  });
+
+  it("can recover from EAI_AGAIN on the last retry", async () => {
+    vi.useFakeTimers();
+    mockFetch
+      .mockRejectedValueOnce(dnsFailure("EAI_AGAIN"))
+      .mockRejectedValueOnce(dnsFailure("EAI_AGAIN"))
+      .mockResolvedValueOnce(jsonResponse(["AAPL"]));
+    const pending = new SentiSense({ apiKey: "ssk_test", maxRetries: 2 }).stocks.list();
+    await Promise.all([expect(pending).resolves.toEqual(["AAPL"]), vi.runAllTimersAsync()]);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 
   it("retries a dropped connection with backoff and returns the next answer", async () => {

@@ -169,10 +169,8 @@ const TIMEOUT_CODES = new Set([
 const TLS_CODE = /^(ERR_SSL_|ERR_TLS_|CERT_|UNABLE_TO_|SELF_SIGNED_|DEPTH_ZERO_|HOSTNAME_MISMATCH)/;
 
 /**
- * The `code` a NetworkError carries, in the vocabulary both SDKs share: `"timeout"`,
- * `"proxy_error"`, `"ssl_error"`, a system error name (`"ENOTFOUND"`, `"ECONNREFUSED"`,
- * `"ECONNRESET"`, ...), else `"network_error"`. Fetch's own codes (UND_ERR_*) stay in the
- * message and in `cause`.
+ * Keep system error codes on NetworkError, including EAI_AGAIN after retries.
+ * Fetch's own codes (UND_ERR_*) stay in the message and in `cause`.
  */
 function networkCode(raw: string | undefined, reason: string): string {
   if (/^Proxy response \(\d+\)/.test(reason)) return "proxy_error";
@@ -538,7 +536,8 @@ export class SentiSense implements APIClient {
           throw this.requestError(error);
         }
         const failure = this.networkError(error, url, controller.signal.aborted, attempt + 1);
-        if (failure.code === "ECONNREFUSED" || isLookupFailure(failure.code) || attempt >= maxRetries) {
+        const permanentLookupFailure = isLookupFailure(failure.code) && failure.code !== "EAI_AGAIN";
+        if (failure.code === "ECONNREFUSED" || permanentLookupFailure || attempt >= maxRetries) {
           throw failure;
         }
         delayMs = backoffMs(attempt);

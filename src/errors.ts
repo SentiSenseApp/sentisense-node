@@ -163,16 +163,15 @@ export class TemporarilyUnavailableError extends SentiSenseError {
 }
 
 /**
- * No HTTP response arrived: a DNS failure, a refused or dropped connection, a proxy that refused
- * the tunnel, a TLS failure, or no answer within `timeout`. Failed DNS lookups and refused
- * connections fail immediately. Other network errors retry up to `maxRetries` times with backoff.
+ * No HTTP response arrived. Refused connections and unknown hosts (`ENOTFOUND` or `EAI_NONAME`)
+ * fail immediately. The client retries temporary DNS failures (`EAI_AGAIN`), dropped connections,
+ * proxy and TLS failures, and timeouts up to `maxRetries` times with backoff.
  *
- * `status` is `undefined`, because no response arrived. `code` names the failure, with the same
- * values as the Python SDK: `"timeout"` when no response arrived in time (the client's
- * `timeout`, or fetch's own connect, header or body timeout), `"proxy_error"` when a proxy
- * refused the tunnel, `"ssl_error"` for a TLS failure, the system error name when there is one
- * (`"ENOTFOUND"` for a DNS failure, `"ECONNREFUSED"`, `"ECONNRESET"`), and `"network_error"`
- * otherwise. `message` carries the underlying reason, and `cause` is the error `fetch` threw, with
+ * `status` is `undefined`. The client uses `"timeout"` for its own timeout and fetch's connect,
+ * header or body timeout, `"proxy_error"` when a proxy refused the tunnel, and `"ssl_error"`
+ * for a TLS failure. Otherwise `code` keeps the system error name, including the original DNS
+ * code, `"ECONNREFUSED"` or `"ECONNRESET"`, and falls back to `"network_error"` if unknown.
+ * `message` carries the underlying reason, and `cause` is the error `fetch` threw, with
  * fetch's own code (such as `UND_ERR_SOCKET` or a certificate code) further down its chain.
  */
 export class NetworkError extends SentiSenseError {

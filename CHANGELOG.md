@@ -11,7 +11,9 @@
 
 ### Fixed
 
-- Refused connections and failed DNS lookups now throw `NetworkError` immediately.
+- Refused connections and unknown hosts (`ENOTFOUND` or `EAI_NONAME`) now throw `NetworkError`
+  immediately. Temporary DNS failures (`EAI_AGAIN`) still retry with backoff. DNS errors keep
+  their original system codes.
   Timeouts, dropped connections, rate limits and server errors keep their existing retry behavior.
 - `init --json` returns the key once in `apiKey`. Set `SENTISENSE_API_KEY` before running
   the returned `starterCommand`.
