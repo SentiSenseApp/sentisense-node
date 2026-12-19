@@ -290,7 +290,7 @@ const FOLLOW_UP_KEYS = {
 
 const ENVELOPE_KEYS = {
   isPreview: true, previewReason: true, upgrade: true, sampleCompany: true, totalCount: true,
-  dossierAllowance: true, data: true,
+  dossierAllowance: true, withheldFields: true, data: true,
 } satisfies Record<keyof PreviewResponse<unknown>, true>;
 
 const ALLOWANCE_KEYS = {

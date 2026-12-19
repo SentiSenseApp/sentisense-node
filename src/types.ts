@@ -3079,6 +3079,8 @@ export interface InstitutionList {
 export interface InstitutionListResponse {
   isPreview: boolean;
   previewReason: "PRO_REQUIRED" | null;
+  /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
+  withheldFields?: string[];
   data: InstitutionList;
 }
 
@@ -3289,6 +3291,8 @@ export interface PoliticianDirectory {
 export interface PoliticianDirectoryResponse {
   isPreview: boolean;
   previewReason: "PRO_REQUIRED" | null;
+  /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
+  withheldFields?: string[];
   data: PoliticianDirectory;
 }
 
@@ -3851,6 +3855,8 @@ export interface DossierAllowance {
 export interface PreviewResponse<T> {
   isPreview: boolean;
   previewReason: "PRO_REQUIRED" | null;
+  /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
+  withheldFields?: string[];
   /**
    * How to lift the gate. Present only on a preview; absent from full responses.
    * Surface `message` and `url` to your user rather than hard-coding a price.
@@ -4536,6 +4542,8 @@ export interface LockedInsight {
 export interface InsightPreviewResponse {
   isPreview: true;
   previewReason: "PRO_REQUIRED";
+  /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
+  withheldFields?: string[];
   /** Full insight objects for the top N results. */
   insights: Insight[];
   /** Metadata-only entries for the remaining signals. */
@@ -4881,6 +4889,8 @@ export interface TrackerSnapshotResponse {
   isPreview: boolean;
   /** `"PRO_REQUIRED"` for FREE callers on a gated tracker; otherwise `null`. */
   previewReason: "PRO_REQUIRED" | null;
+  /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
+  withheldFields?: string[];
   /** Full row count before truncation. Only set on preview responses. */
   totalCount?: number;
   /** How to lift the gate. Only set on preview responses. */
