@@ -236,6 +236,19 @@ describe("exit codes", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("does not blame the key when the plan carries no market prices", async () => {
+    const message = "This operation is unavailable on your plan. Market prices are available in the app.";
+    const result = await run(["screen", "--filter", "SCORE_7D:GTE:10"], {
+      env: KEYED,
+      fetch: vi.fn(async () => errorResponse(403, { error: "market_price_data_app_only", message })),
+    });
+    expect(result.code).toBe(EXIT.ERROR);
+    expect(result.stderr).toContain(`error: ${message}`);
+    expect(result.stderr).toContain("the API key works");
+    expect(result.stderr).not.toContain("rejected");
+    expect(result.stderr).not.toContain("get a new one");
+  });
+
   it("reports an unroutable base URL as a network failure", async () => {
     const result = await run(["mood", "--base-url", "https://nowhere.invalid"], {
       env: KEYED,

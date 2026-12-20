@@ -39,6 +39,12 @@ export const PRICING_URL = "https://app.sentisense.ai/pricing";
 export const QUOTA_EXCEEDED = "quota_exceeded";
 
 /**
+ * The account's plan does not carry market prices through the API. The key is fine: a new one gets the
+ * same answer.
+ */
+export const MARKET_PRICES_NOT_INCLUDED = "market_price_data_app_only";
+
+/**
  * Codes a temporary key from `sentisense init` can get back. The way past each one is keeping the
  * key (the link init printed with it) or running `init --new`, never waiting a minute.
  */
@@ -203,6 +209,16 @@ function classify(error: unknown, command?: string): ErrorReport {
 
   if (error instanceof AuthenticationError && error.code === KEY_NOT_KEPT) {
     return { exitCode: EXIT.AUTH, lines: [`error: ${error.message}`, `next: ${KEEP_HINT}`] };
+  }
+
+  if (error instanceof AuthenticationError && error.code === MARKET_PRICES_NOT_INCLUDED) {
+    return {
+      exitCode: EXIT.ERROR,
+      lines: [
+        `error: ${error.message}`,
+        "next: the API key works; commands that do not need a price, such as sentiment, run as usual.",
+      ],
+    };
   }
 
   if (error instanceof AuthenticationError) {

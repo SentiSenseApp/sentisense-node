@@ -11,6 +11,11 @@
 - `analyst.marketActivity` accepts `actionTypes`, `limit` and `offset` to page
   through matching actions.
 
+### Fixed
+
+- The CLI no longer reports a rejected API key when an account's plan does not include market
+  prices. It prints the API's message, says the key works, and exits with 1.
+
 ## 0.93.0
 
 ### Added
