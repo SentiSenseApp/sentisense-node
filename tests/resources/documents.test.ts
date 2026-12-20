@@ -84,6 +84,16 @@ describe("Document.sourceName", () => {
 });
 
 describe("documents.getStories", () => {
+  it("filters the stories feed by ticker within a time window", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse([]));
+    await client.documents.getStories({ ticker: "NVDA", filterHours: 48, offset: 5 });
+    const url = new URL(mockFetch.mock.calls[0][0]);
+    expect(url.pathname).toBe("/api/v1/documents/stories");
+    expect(url.searchParams.get("ticker")).toBe("NVDA");
+    expect(url.searchParams.get("filterHours")).toBe("48");
+    expect(url.searchParams.get("offset")).toBe("5");
+  });
+
   it("passes all story options", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse([]));
     await client.documents.getStories({ limit: 10, days: 3, offset: 5, filterHours: 48 });

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.94.0
+
+### Added
+
+- `documents.getStories` accepts `ticker` alongside `filterHours` and `offset`.
+- `institutional.listInstitutions` accepts `q` to search by name or slug.
+  With `limit` set, `institutional.getHolders` accepts `sortBy: "sharesChange"`
+  to rank holders by the change in their share count.
+- `analyst.marketActivity` accepts `actionTypes`, `limit` and `offset` to page
+  through matching actions.
+
 ## 0.93.0
 
 ### Added

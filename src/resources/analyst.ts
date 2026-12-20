@@ -261,6 +261,12 @@ export interface GetAnalystConsensusHistoryOptions {
 export interface GetAnalystMarketActivityOptions {
   /** Days of history to return. Default 30. */
   lookbackDays?: number;
+  /** Page size. Defaults to 50 and caps at 500. */
+  limit?: number;
+  /** Matching actions to skip. Default 0. */
+  offset?: number;
+  /** Filter by any of UPGRADE, DOWNGRADE, INITIATE, REITERATE or OTHER. */
+  actionTypes?: string[];
 }
 
 /** A named analyst, as referenced from a note. */
@@ -544,7 +550,7 @@ export class Analyst {
 
   /**
    * Get market-wide recent analyst actions across all covered tickers, newest first.
-   * Free users receive the 5 most recent.
+   * Free keys can read the first 50 matching actions. PRO keys can page through the full window.
    *
    * Rows carry the same `priceTarget` and `priorPriceTarget` as {@link actions} (PRO;
    * `null` on free preview rows). This feed does not check for stock splits, so for a
@@ -553,7 +559,11 @@ export class Analyst {
   async marketActivity(
     options?: GetAnalystMarketActivityOptions,
   ): Promise<PreviewResponse<AnalystAction[]>> {
-    return this.client.get("/api/v1/analyst/activity", options);
+    const { actionTypes, ...rest } = options ?? {};
+    return this.client.get("/api/v1/analyst/activity", {
+      ...rest,
+      actionTypes: actionTypes?.join(",") || undefined,
+    });
   }
 
   /**

@@ -2244,6 +2244,8 @@ export interface GetBySourceOptions {
 }
 
 export interface GetStoriesOptions {
+  /** Filter by stock ticker. With a ticker, the API caps each page at 20 stories. */
+  ticker?: string;
   limit?: number;
   /**
    * Accepted by the endpoint but ignored, so it does not narrow the window. Use
@@ -2671,7 +2673,7 @@ export interface GetHoldersOptions {
   /** Row offset to start from. Server default is 0. Requires `limit`. */
   offset?: number;
   /** Sort field. Server default is `"shares"`. Requires `limit`. */
-  sortBy?: "shares" | "valueUsd" | "sharesChangePct";
+  sortBy?: "shares" | "valueUsd" | "sharesChange" | "sharesChangePct";
   /** Sort direction. Server default is `"desc"`. Requires `limit`. */
   sortDir?: "asc" | "desc";
 }
@@ -3088,6 +3090,8 @@ export interface InstitutionListResponse {
 }
 
 export interface ListInstitutionsOptions {
+  /** Case-insensitive search by institution name or URL slug, up to 100 characters. */
+  q?: string;
   /** Filer category filter (e.g. `"HEDGE_FUND"`). */
   category?: string;
   /** Minimum total AUM in USD (e.g. `10_000_000_000`). */

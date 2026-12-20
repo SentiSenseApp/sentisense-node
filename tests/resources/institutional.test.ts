@@ -116,6 +116,18 @@ describe("institutional.getFlows", () => {
   });
 });
 
+describe("institutional.listInstitutions", () => {
+  it("combines a name search with paging", async () => {
+    mockFetch.mockResolvedValueOnce(envelope({ institutions: [] }));
+    const result = await client.institutional.listInstitutions({ q: "A & B", limit: 10 });
+    const url = new URL(mockFetch.mock.calls[0][0]);
+    expect(url.pathname).toBe("/api/v1/institutional/institutions");
+    expect(url.searchParams.get("q")).toBe("A & B");
+    expect(url.searchParams.get("limit")).toBe("10");
+    expect(result.institutions).toEqual([]);
+  });
+});
+
 describe("institutional.getHolders", () => {
   it("includes ticker in path and reportDate in params", async () => {
     mockFetch.mockResolvedValueOnce(envelope({ ticker: "AAPL", holders: [] }));
@@ -123,6 +135,14 @@ describe("institutional.getHolders", () => {
     const url = mockFetch.mock.calls[0][0] as string;
     expect(url).toContain("/api/v1/institutional/holders/AAPL");
     expect(url).toContain("reportDate=2025-12-31");
+  });
+
+  it("sorts a page by the change in share count", async () => {
+    mockFetch.mockResolvedValueOnce(envelope({ ticker: "AAPL", holders: [] }));
+    await client.institutional.getHolders("AAPL", undefined, { limit: 5, sortBy: "sharesChange" });
+    const params = new URL(mockFetch.mock.calls[0][0]).searchParams;
+    expect(params.get("sortBy")).toBe("sharesChange");
+    expect(params.get("limit")).toBe("5");
   });
 
   it("passes limit, offset, sortBy and sortDir when given", async () => {

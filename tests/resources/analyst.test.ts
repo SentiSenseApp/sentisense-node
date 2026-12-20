@@ -298,6 +298,28 @@ describe("analyst.estimates", () => {
 });
 
 describe("analyst.marketActivity", () => {
+  it("pages through matching actions and sends one comma-separated filter", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ isPreview: false, previewReason: null, data: [] }));
+    await client.analyst.marketActivity({
+      lookbackDays: 14,
+      limit: 10,
+      offset: 20,
+      actionTypes: ["UPGRADE", "DOWNGRADE"],
+    });
+    const params = new URL(mockFetch.mock.calls[0][0]).searchParams;
+    expect(params.get("lookbackDays")).toBe("14");
+    expect(params.get("limit")).toBe("10");
+    expect(params.get("offset")).toBe("20");
+    expect(params.getAll("actionTypes")).toEqual(["UPGRADE,DOWNGRADE"]);
+  });
+
+  it("leaves an empty action filter out and preserves offset zero", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ isPreview: false, previewReason: null, data: [] }));
+    await client.analyst.marketActivity({ offset: 0, actionTypes: [] });
+    const url = new URL(mockFetch.mock.calls[0][0]);
+    expect(url.search).toBe("?offset=0");
+  });
+
   it("hits /activity with lookbackDays default applied by caller", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ isPreview: false, previewReason: null, data: [] }));
     await client.analyst.marketActivity({ lookbackDays: 7 });

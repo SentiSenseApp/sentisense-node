@@ -211,7 +211,7 @@ For a fund, use `etfs.quote()`. `getQuote` accepts a fund ticker but leaves out 
 ```typescript
 client.documents.getByTicker("AAPL", { source: "news", days: 3 })   // news and social posts about a stock
 client.documents.search("NVDA earnings", { days: 7, limit: 20 })      // plain-language search
-client.documents.getStories({ limit: 10 })                           // today's stories
+client.documents.getStories({ ticker: "NVDA", filterHours: 24 })      // NVDA stories from the past day
 client.documents.getStoriesByTicker("AAPL", { limit: 5 })            // stories about one stock
 client.documents.searchStories({ query: "fed decision", days: 30 })   // search stories
 client.documents.getStoryDetail("cluster_abc123")                    // one story in full
@@ -331,9 +331,9 @@ console.log(`${first.data.length} of ${first.totalCount} disclosures`);
 ```typescript
 client.institutional.getQuarters()                                    // the 13F quarters we hold, newest first
 client.institutional.getFlows()                                       // the latest quarter's biggest inflows and outflows
-client.institutional.getHolders("AAPL", "2026-06-30", { limit: 25 })  // who holds a stock
+client.institutional.getHolders("AAPL", "2026-06-30", { limit: 25, sortBy: "sharesChange" })
 client.institutional.getHoldersHistory("AAPL", { quarters: 8 })       // ownership quarter by quarter
-client.institutional.listInstitutions()                               // find funds, largest first
+client.institutional.listInstitutions({ q: "Vanguard" })              // search by name or slug
 client.institutional.getInstitutionDetail("Berkshire-Hathaway", { limit: 10, sortBy: "estimatedFlowUsd" })
 client.institutional.getInstitutionHistory("Renaissance-Technologies", { quarters: 8, tickers: ["NVDA"] })
 client.institutional.getActivists("2026-06-30")                       // activist positions for a quarter
@@ -363,7 +363,7 @@ client.analyst.consensusHistory("AAPL", { limit: 90 })    // the consensus day b
 client.analyst.calledIt("AAPL")                           // which analysts called the stock's big moves
 client.analyst.actions("AAPL", { lookbackDays: 30 })      // upgrades and downgrades, with price targets
 client.analyst.estimates("AAPL")                          // EPS estimates and past surprises
-client.analyst.marketActivity({ lookbackDays: 7 })        // analyst actions across every stock
+client.analyst.marketActivity({ lookbackDays: 7, actionTypes: ["UPGRADE", "DOWNGRADE"], limit: 25, offset: 0 })
 client.analyst.coverage("NVDA")                           // who covers a stock and what they said last
 client.analyst.profile("gil-luria")                       // one analyst and the stocks they cover
 client.analyst.calls("gil-luria", { limit: 25 })          // their price target notes, newest first
