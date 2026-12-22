@@ -1910,9 +1910,10 @@ export interface RatingBase {
   /** The company the ticker resolved to. Absent when the ontology holds no name for it. */
   companyName?: string;
   /**
-   * Present while the Rating is in Beta: the response shape is stable, but a stock's score can
-   * shift between `methodologyVersion` values. The field disappears when the Beta ends, so
-   * treat it as optional.
+   * Always an empty string. A stock's score can shift between `methodologyVersion` values, so read
+   * that field instead.
+   *
+   * @deprecated
    */
   betaNotice?: string;
 }
@@ -2037,6 +2038,16 @@ export interface Document {
   sentiment: SentimentEntry[];
 }
 
+/** An entity a document search resolved to, in {@link DocumentSearchResponse}. */
+export interface MatchedEntity {
+  /** `"COMPANY"`, `"ETF"`, `"PERSON"`, `"PRODUCT"` and so on. */
+  entityType: string;
+  name: string | null;
+  /** `null` for an entity with no listing of its own. */
+  ticker: string | null;
+  urlSlug: string | null;
+}
+
 /**
  * What the document-metrics endpoints return: `documents.getByTicker()`,
  * `getByTickerRange()`, `getByEntity()`, `search()` and `getBySource()` all resolve to
@@ -2045,6 +2056,11 @@ export interface Document {
  */
 export interface DocumentSearchResponse {
   documents: Document[];
+  /**
+   * The entities the query resolved to, empty when nothing matched. Sent by `search()` and
+   * `getByEntity()` only.
+   */
+  matchedEntities?: MatchedEntity[];
   /** Total matching documents before any limit was applied. */
   totalCount: number;
   /** Ticker the query resolved to, or `null` when the query was not ticker-scoped. */
@@ -5000,6 +5016,12 @@ export interface IndexHistoryPoint {
   /** `"YYYY-MM-DD"`. */
   date: string;
   value: number | null;
+  /**
+   * Mean of the published `value`s dated in the `smoothingDays` calendar days ending at this point,
+   * this point included, on the same scale as `value`. `null` when fewer than 4 of those days have
+   * a reading, and on every point of an index that serves no smoothed line (`smoothingDays` null).
+   */
+  smoothed?: number | null;
 }
 
 /**
@@ -5018,6 +5040,11 @@ export interface IndexHistoryResponse {
   scale: string;
   /** The window you requested, echoed back. */
   days: number;
+  /**
+   * Calendar days behind each point's `smoothed`: `7` for a daily index, `null` for an index that
+   * serves no smoothed line (weekly indexes, Market Mood).
+   */
+  smoothingDays?: number | null;
   history: IndexHistoryPoint[];
 }
 
@@ -5693,6 +5720,8 @@ export interface EntityDetailRow {
   listingCoverage?: string;
   listing?: string;
   appId?: string;
+  /** SEC company number, as ten-digit text. Companies only, when we hold one. */
+  cik?: string;
   relation?: EntityRelation;
 }
 

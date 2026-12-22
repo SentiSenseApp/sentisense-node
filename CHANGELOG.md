@@ -10,11 +10,24 @@
   to rank holders by the change in their share count.
 - `analyst.marketActivity` accepts `actionTypes`, `limit` and `offset` to page
   through matching actions.
+- `IndexHistoryPoint.smoothed` and `IndexHistoryResponse.smoothingDays`: the trailing mean of the
+  published readings, and the number of calendar days behind it.
+- `matchedEntities` on `DocumentSearchResponse`: the entities a search resolved to, typed by the new
+  `MatchedEntity`. Set by `documents.search` and `documents.getByEntity`.
+- `cik` on the entity `ontology.getEntity` returns: a company's SEC number, as ten-digit text.
+- `epsBasis` on quarterly analyst estimates and on past surprises, and `actualRevenue` on past
+  surprises.
 
 ### Fixed
 
 - The CLI no longer reports a rejected API key when an account's plan does not include market
   prices. It prints the API's message, says the key works, and exits with 1.
+- A proxy that refuses the connection (a 4xx answer such as 403 or 407) throws `NetworkError` at
+  once instead of after four attempts. A proxy's 5xx answer is still retried.
+
+### Deprecated
+
+- `betaNotice` on the Rating, which is now always an empty string.
 
 ## 0.93.0
 

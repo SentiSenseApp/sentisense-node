@@ -359,7 +359,7 @@ describe("stocks.getRating: errors", () => {
     mockFetch.mockResolvedValueOnce(
       jsonResponse({ error: "api_key_required", message: "API key is required." }, 401),
     );
-    const anonymous = new SentiSense({ maxRetries: 0 });
+    const anonymous = new SentiSense({ apiKey: null, maxRetries: 0 });
     await expect(anonymous.stocks.getRating("AAPL")).rejects.toThrow(AuthenticationError);
   });
 });

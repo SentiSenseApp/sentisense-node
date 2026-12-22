@@ -165,4 +165,25 @@ describe("indexes.history", () => {
     expect(res.history[1].value).toBe(0.12);
     expect(res.days).toBe(180);
   });
+
+  it("carries the smoothed line and its window", async () => {
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({
+        indexId: "ai-sentiment",
+        displayName: "AI Sentiment",
+        scale: "SENTIMENT",
+        days: 180,
+        smoothingDays: 7,
+        history: [
+          { date: "2026-05-18", value: 0.14, smoothed: null },
+          { date: "2026-05-19", value: 0.09, smoothed: 0.12 },
+        ],
+      }),
+    );
+    const res = await client.indexes.history("ai-sentiment");
+    expect(res.smoothingDays).toBe(7);
+    expect(res.history[0].smoothed).toBeNull();
+    expect(res.history[1].smoothed).toBe(0.12);
+    expect(res.history[1].value).toBe(0.09);
+  });
 });

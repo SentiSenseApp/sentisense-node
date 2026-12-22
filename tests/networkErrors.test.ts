@@ -72,8 +72,8 @@ function refusedEverywhere(): TypeError {
 }
 
 /** A proxy that answers the CONNECT with 403, as undici reports it two levels down. */
-function proxyRefusal(): TypeError {
-  const aborted = Object.assign(new Error("Proxy response (403) !== 200 when HTTP Tunneling"), {
+function proxyRefusal(answer = 403): TypeError {
+  const aborted = Object.assign(new Error(`Proxy response (${answer}) !== 200 when HTTP Tunneling`), {
     name: "AbortError",
     code: "UND_ERR_ABORTED",
   });
@@ -125,6 +125,31 @@ describe("NetworkError", () => {
     expect(err).toBeInstanceOf(NetworkError);
     expect(err.code).toBe("proxy_error");
     expect(err.message).toContain("Proxy response (403)");
+  });
+
+  it.each([403, 407])("does not retry a proxy that answers %i", async (answer) => {
+    mockFetch.mockRejectedValue(proxyRefusal(answer));
+
+    const err = await caught(new SentiSense({ apiKey: "ssk_test", maxRetries: 3 }).stocks.list());
+
+    expect(err.code).toBe("proxy_error");
+    expect(err.message).not.toContain("gave up");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    mockFetch.mockReset();
+  });
+
+  it("retries a proxy that answers 502", async () => {
+    vi.useFakeTimers();
+    try {
+      mockFetch.mockRejectedValue(proxyRefusal(502));
+      const call = caught(new SentiSense({ apiKey: "ssk_test", maxRetries: 2 }).stocks.list());
+      await vi.runAllTimersAsync();
+      expect((await call).message).toContain("gave up after 3 attempts");
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+      mockFetch.mockReset();
+    }
   });
 
   it("falls back to network_error and fetch's own message when there is no cause", async () => {

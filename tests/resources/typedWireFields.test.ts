@@ -110,13 +110,13 @@ describe("typed wire fields", () => {
       dimensions: [],
       flags: [],
       disclaimer: "Not investment advice.",
-      betaNotice: "Beta: the response shape is stable.",
+      betaNotice: "",
     });
     const rating = await client.stocks.getRating("EXMP");
     expectTypeOf(rating.companyName).toEqualTypeOf<string | undefined>();
     expectTypeOf(rating.betaNotice).toEqualTypeOf<string | undefined>();
     expect(rating.companyName).toBe("Example Inc.");
-    expect(rating.betaNotice).toBe("Beta: the response shape is stable.");
+    expect(rating.betaNotice).toBe("");
   });
 
   it("a ticker-filtered calendar carries latestReported", async () => {

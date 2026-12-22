@@ -316,6 +316,7 @@ export type {
   SentimentBreadth,
   SentimentBreadthBucket,
   MarketSummary,
+  MatchedEntity,
   OntologyEntity,
   KBEntity,
   IndexListing,

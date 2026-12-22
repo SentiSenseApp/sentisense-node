@@ -166,6 +166,11 @@ export interface AnalystEstimate {
   periodLabel: string | null;
   periodType: AnalystEstimatePeriodType | null;
   /**
+   * EPS basis of the company's latest reported quarter, which the estimate is assumed to share.
+   * On `CURRENT_QUARTER` and `NEXT_QUARTER` rows only. Absent on older responses.
+   */
+  epsBasis?: "gaap" | "adjusted" | "unknown";
+  /**
    * Last day of the fiscal period the row estimates, ISO `"YYYY-MM-DD"`, in the company's
    * own fiscal calendar. `null` when not known. Absent on older responses.
    */
@@ -220,6 +225,13 @@ export interface AnalystEarningsSurprise {
   estimateEps: number | null;
   /** Reported EPS. */
   actualEps: number | null;
+  /** Basis `actualEps` is stated on. Absent on older responses. */
+  epsBasis?: "gaap" | "adjusted" | "unknown";
+  /**
+   * Revenue the company reported for the quarter, in whole units of its statement currency.
+   * `null` when the quarter or its revenue line cannot be established. Absent on older responses.
+   */
+  actualRevenue?: number | null;
   /**
    * As sent by the API: a fraction rounded to 2 decimals (0.07 = 7%), despite the name.
    */

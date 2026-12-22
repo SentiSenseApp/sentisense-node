@@ -58,6 +58,17 @@ describe("documents.search", () => {
     expect(url).toContain("days=7");
     expect(url).toContain("limit=20");
   });
+
+  it("names the entities the query matched", async () => {
+    const matchedEntities = [
+      { entityType: "ETF", name: "Vanguard S&P 500 ETF", ticker: "VOO", urlSlug: "Vanguard-SP-500-ETF" },
+      { entityType: "PERSON", name: "Tim Cook", ticker: null, urlSlug: "Tim-Cook" },
+    ];
+    mockFetch.mockResolvedValueOnce(jsonResponse({ documents: [], totalCount: 0, matchedEntities }));
+    const found = await client.documents.search("Vanguard S&P 500");
+    const tickers: (string | null)[] = (found.matchedEntities ?? []).map((m) => m.ticker);
+    expect(tickers).toEqual(["VOO", null]);
+  });
 });
 
 describe("Document.sourceName", () => {

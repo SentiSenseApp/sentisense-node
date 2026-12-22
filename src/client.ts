@@ -540,7 +540,9 @@ export class SentiSense implements APIClient {
         }
         const failure = this.networkError(error, url, controller.signal.aborted, attempt + 1);
         const permanentLookupFailure = isLookupFailure(failure.code) && failure.code !== "EAI_AGAIN";
-        if (failure.code === "ECONNREFUSED" || permanentLookupFailure || attempt >= maxRetries) {
+        // A proxy that answered 403 or 407 will answer it again; one that answered 5xx may recover.
+        const proxyRefusal = failure.code === "proxy_error" && /Proxy response \(4\d\d\)/.test(failure.message);
+        if (failure.code === "ECONNREFUSED" || permanentLookupFailure || proxyRefusal || attempt >= maxRetries) {
           throw failure;
         }
         delayMs = backoffMs(attempt);
