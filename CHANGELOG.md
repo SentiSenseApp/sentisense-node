@@ -22,6 +22,7 @@
 
 - The CLI no longer reports a rejected API key when an account's plan does not include market
   prices. It prints the API's message, says the key works, and exits with 1.
+- `sentisense analysts` prints `n/a` for rating counts a free key does not get, not `0`.
 - A proxy that refuses the connection (a 4xx answer such as 403 or 407) throws `NetworkError` at
   once instead of after four attempts. A proxy's 5xx answer is still retried.
 

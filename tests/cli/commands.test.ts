@@ -413,6 +413,30 @@ describe("command wiring", () => {
     expect(result.stdout).toContain("Example Research");
   });
 
+  it.each([0, null])("analysts never prints a hidden rating count as a number (%s)", async (sent) => {
+    const counts = { strongBuy: sent, buy: sent, hold: 0, sell: 3, strongSell: sent };
+    const result = await run(["analysts", "NVDA", "--plain"], {
+      env: KEYED,
+      fetch: routeFetch([
+        [
+          /\/analyst\/NVDA\/consensus/,
+          {
+            ...preview({ ticker: "NVDA", consensusLabel: "Buy", numberOfAnalysts: 58, ...counts }),
+            isPreview: true,
+            previewReason: "PRO_REQUIRED",
+            withheldFields: ["data.buy", "data.strongBuy", "data.strongSell"],
+          },
+        ],
+        [/\/analyst\/NVDA\/actions/, preview([])],
+      ]),
+    });
+    expect(result.stdout).toMatch(/Strong buy: +n\/a/);
+    expect(result.stdout).toMatch(/\bBuy: +n\/a/);
+    expect(result.stdout).toMatch(/Hold: +0/);
+    expect(result.stdout).toMatch(/Sell: +3/);
+    expect(result.stdout + result.stderr).not.toContain("reads zero");
+  });
+
   it("analysts prints each action's target move, a lone target, and a blank", async () => {
     const result = await run(["analysts", "NVDA", "--plain"], {
       env: KEYED,

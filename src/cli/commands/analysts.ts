@@ -122,6 +122,12 @@ export const analystsCommand: CommandDef = {
     ]);
 
     const data = consensus.data;
+    // A count the plan hides arrives as 0 or null: say so, never print it as a zero.
+    const count = (name: "strongBuy" | "buy" | "hold" | "sell" | "strongSell") => {
+      const value: number | null | undefined = data?.[name];
+      const hidden = consensus.withheldFields?.includes(`data.${name}`) === true;
+      return hidden || value === undefined || value === null ? "n/a" : String(value);
+    };
     const blocks: Block[] = [
       {
         kind: "head",
@@ -148,11 +154,11 @@ export const analystsCommand: CommandDef = {
       {
         kind: "facts",
         items: fields(
-          field("Strong buy", String(data?.strongBuy ?? 0)),
-          field("Buy", String(data?.buy ?? 0)),
-          field("Hold", String(data?.hold ?? 0)),
-          field("Sell", String(data?.sell ?? 0)),
-          field("Strong sell", String(data?.strongSell ?? 0)),
+          field("Strong buy", count("strongBuy")),
+          field("Buy", count("buy")),
+          field("Hold", count("hold")),
+          field("Sell", count("sell")),
+          field("Strong sell", count("strongSell")),
         ),
       },
     ];
@@ -185,7 +191,7 @@ export const analystsCommand: CommandDef = {
     if (consensus.isPreview) {
       blocks.push({
         kind: "text",
-        text: "Preview response: the rating distribution reads zero and the history is trimmed on a free key.",
+        text: "Preview response: the rating counts are left out and the history is trimmed on a free key.",
         tone: "dim",
       });
     }
