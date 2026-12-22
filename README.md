@@ -141,7 +141,7 @@ if (!status.ok) console.log(status.error?.message); // the DNS, connection, prox
 
 ## Response shapes
 
-A field the API adds before this package declares it is in the object all the same: read it with a cast, `(row as Record<string, unknown>).newField`.
+A field the API adds before this package declares it is in the object all the same: read it with a cast, `(row as unknown as Record<string, unknown>).newField`.
 
 **Accounts without market prices.** Some Data License accounts do not get market prices through the API. On those, price fields such as `quote.currentPrice` are `null`, and the calls for prices, charts and the two screener runs throw `AuthenticationError` with `code: "market_price_data_app_only"`. The key is fine and everything else works. [Which calls and fields](https://sentisense.ai/docs/api/#accounts-without-market-prices)
 
