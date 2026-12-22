@@ -167,7 +167,7 @@ describe("stocks.getRating: the graded shape", () => {
     // Without the denominator a percentile is a number with no cohort behind it.
     expect(rating.ratedCount).toBe(1038);
     expect(rating.methodologyVersion).toBe("2026.09-v1");
-    expect(rating.kbEntityId).toBe("kb/company/1");
+    expect(rating.kbEntityId).toBe("kb-company-1");
   });
 
   it("returns the served letter rather than one derived from the percentile", async () => {

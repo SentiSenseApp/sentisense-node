@@ -95,7 +95,7 @@ describe("typed wire fields", () => {
     expect(sentiment.data.sentisenseScoreAvg30dThinSample).toBe(false);
   });
 
-  it("a rating carries companyName and betaNotice on either shape", async () => {
+  it("a rating carries companyName", async () => {
     respond({
       ticker: "EXMP",
       companyName: "Example Inc.",
@@ -110,13 +110,10 @@ describe("typed wire fields", () => {
       dimensions: [],
       flags: [],
       disclaimer: "Not investment advice.",
-      betaNotice: "",
     });
     const rating = await client.stocks.getRating("EXMP");
     expectTypeOf(rating.companyName).toEqualTypeOf<string | undefined>();
-    expectTypeOf(rating.betaNotice).toEqualTypeOf<string | undefined>();
     expect(rating.companyName).toBe("Example Inc.");
-    expect(rating.betaNotice).toBe("");
   });
 
   it("a ticker-filtered calendar carries latestReported", async () => {
@@ -202,8 +199,6 @@ describe("typed wire fields", () => {
     expectTypeOf<RankedUpcomingEarnings["earningsTime"]>().toEqualTypeOf<
       "before_open" | "after_close" | "during_market" | "unknown" | undefined
     >();
-    // A statement period carries no timeframe; the history envelope does.
-    expectTypeOf<Fundamentals["timeframe"]>().toEqualTypeOf<string | undefined>();
   });
 
   it("a ranked reported row carries afterHoursReactionPct on the report night", async () => {
@@ -230,7 +225,7 @@ describe("typed wire fields", () => {
     });
     const ranked = await client.earnings.getRanked();
     const reported = ranked.data.reported.rows[0];
-    expectTypeOf(reported.afterHoursReactionPct).toEqualTypeOf<number | undefined>();
+    expectTypeOf(reported.afterHoursReactionPct).toEqualTypeOf<number | null | undefined>();
     expect(reported.afterHoursReactionPct).toBe(4.13);
     expect(reported.reactionPending).toBe(true);
     // A row carries at most one of the three reaction readings.
@@ -327,7 +322,7 @@ describe("nullable and omitted wire fields", () => {
     expectTypeOf(quote.week52High).toEqualTypeOf<number | null | undefined>();
     expectTypeOf(quote.week52Low).toEqualTypeOf<number | null | undefined>();
     // The fields every quote carries keep their declared type.
-    expectTypeOf(quote.currentPrice).toEqualTypeOf<number | null>();
+    expectTypeOf(quote.currentPrice).toEqualTypeOf<number | null | undefined>();
     expectTypeOf(quote.timestamp).toEqualTypeOf<number | null>();
     expect(quote.marketCap ?? null).toBeNull();
   });

@@ -494,7 +494,6 @@ describe("earnings.getRanked", () => {
 
     const res = await client.earnings.getRanked();
 
-    expect(res.data.rankingVersion).toBe("2026.08-v1");
     expect(res.data.reported.totalInWindow).toBe(87);
     expect(res.data.reported.rows[0].surprisePct).toBe(3.96);
     expect(res.data.upcoming.rows[0].earningsTime).toBe("after_close");

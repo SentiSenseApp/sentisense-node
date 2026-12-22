@@ -1,5 +1,6 @@
 import type { APIClient } from "../client.js";
 import { pathSegment } from "../pathSegment.js";
+import { REMOVED_FIELDS, rowsWithoutRemoved, withoutRemoved } from "../removed.js";
 import type {
   WhatChanged,
   WhatChangedOptions,
@@ -22,7 +23,6 @@ import type {
   GetFundamentalsPeOptions,
   GetImagesOptions,
   GetMetricsBreakdownOptions,
-  GetProfileOptions,
   GetOptionsHistoryOptions,
   GetOptionsIntradayHistoryOptions,
   GetSimilarOptions,
@@ -53,20 +53,6 @@ import type {
   StockRatingResponse,
 } from "../types.js";
 
-/**
- * Fill the legacy `name` alias from the fields the API actually sends.
- *
- * `/stocks/detailed` and `/stocks/popular/detailed` return `simpleName` and
- * `companyName`; they have never sent `name`. Callers reading `.name` got
- * `undefined`, so it is backfilled here rather than left to crash.
- */
-function withLegacyName(rows: StockDetail[]): StockDetail[] {
-  if (!Array.isArray(rows)) return rows;
-  return rows.map((row) =>
-    row && !row.name ? { ...row, name: row.simpleName || row.companyName || "" } : row,
-  );
-}
-
 export class Stocks {
   constructor(private client: APIClient) {}
 
@@ -77,8 +63,7 @@ export class Stocks {
 
   /** List all stocks with company names, kbEntityId, urlSlug. */
   async listDetailed(): Promise<StockDetail[]> {
-    const rows = await this.client.get<StockDetail[]>("/api/v1/stocks/detailed");
-    return withLegacyName(rows);
+    return this.client.get("/api/v1/stocks/detailed");
   }
 
   /** Get popular ticker symbols. */
@@ -88,8 +73,7 @@ export class Stocks {
 
   /** Get popular stocks with details. */
   async listPopularDetailed(): Promise<StockDetail[]> {
-    const rows = await this.client.get<StockDetail[]>("/api/v1/stocks/popular/detailed");
-    return withLegacyName(rows);
+    return this.client.get("/api/v1/stocks/popular/detailed");
   }
 
   /** Get real-time price for a single ticker. */
@@ -158,8 +142,8 @@ export class Stocks {
   }
 
   /** Get company profile (CEO, sector, industry, market data). */
-  async getProfile(ticker: string, options?: GetProfileOptions): Promise<StockProfile> {
-    return this.client.get(`/api/v1/stocks/${pathSegment("stocks.getProfile", "ticker", ticker)}/profile`, options);
+  async getProfile(ticker: string): Promise<StockProfile> {
+    return this.client.get(`/api/v1/stocks/${pathSegment("stocks.getProfile", "ticker", ticker)}/profile`);
   }
 
   /**
@@ -198,11 +182,14 @@ export class Stocks {
 
   /** Get related ontology entities (people, products, partners). */
   async getEntities(ticker: string): Promise<StockEntity[]> {
-    return this.client.get(`/api/v1/stocks/${pathSegment("stocks.getEntities", "ticker", ticker)}/entities`);
+    return rowsWithoutRemoved(
+      await this.client.get<StockEntity[]>(`/api/v1/stocks/${pathSegment("stocks.getEntities", "ticker", ticker)}/entities`),
+      REMOVED_FIELDS.entityRow,
+    );
   }
 
   /**
-   * Get the company knowledge graph around a stock: the people, products, peers and other
+   * Get the ontology graph around a stock: the people, products, peers and other
    * entities linked to the company, and the typed relationships between them.
    *
    * Every identifier in the response is a slug, the same handle the metric and document
@@ -223,24 +210,28 @@ export class Stocks {
    *
    * `depth: "deep"` returns the full curated report and consumes one report view on
    * metered tiers; the default `"basic"` returns the one-paragraph summary.
-   *
-   * The deprecated `forceRefresh` option is accepted and discarded, not forwarded.
    */
   async getAISummary(ticker: string, options?: GetAISummaryOptions): Promise<AISummary> {
-    const { forceRefresh: _forceRefresh, ...params } = options ?? {};
-    return this.client.get(`/api/v1/stocks/${pathSegment("stocks.getAISummary", "ticker", ticker)}/ai-summary`, params);
+    // Plain JavaScript can still pass the removed `forceRefresh`: send `depth` only.
+    const depth = options?.depth;
+    return this.client.get(
+      `/api/v1/stocks/${pathSegment("stocks.getAISummary", "ticker", ticker)}/ai-summary`,
+      depth === undefined ? undefined : { depth },
+    );
   }
 
   /** Get sentiment/mention metrics breakdown by entity. */
   async getMetricsBreakdown(
     ticker: string,
     metricType: string,
-    options?: GetMetricsBreakdownOptions,
+    options: GetMetricsBreakdownOptions,
   ): Promise<MetricsBreakdown> {
-    return this.client.get(
+    const breakdown = await this.client.get<MetricsBreakdown>(
       `/api/v1/stocks/${pathSegment("stocks.getMetricsBreakdown", "ticker", ticker)}/metrics/${pathSegment("stocks.getMetricsBreakdown", "metricType", metricType)}/breakdown`,
       options,
     );
+    rowsWithoutRemoved(breakdown?.entities, REMOVED_FIELDS.breakdownRow);
+    return breakdown;
   }
 
   /**
@@ -271,7 +262,10 @@ export class Stocks {
    * for the free-cash-flow relationship and when it is `null`.
    */
   async getFundamentals(ticker: string, options?: GetFundamentalsOptions): Promise<Fundamentals> {
-    return this.client.get("/api/v1/stocks/fundamentals", { ticker, ...options });
+    return withoutRemoved(
+      await this.client.get<Fundamentals>("/api/v1/stocks/fundamentals", { ticker, ...options }),
+      REMOVED_FIELDS.statement,
+    );
   }
 
   /**
@@ -287,7 +281,9 @@ export class Stocks {
     ticker: string,
     options?: GetFundamentalsHistoryOptions,
   ): Promise<FundamentalsHistory> {
-    return this.client.get("/api/v1/stocks/fundamentals/history", { ticker, ...options });
+    const history = await this.client.get<FundamentalsHistory>("/api/v1/stocks/fundamentals/history", { ticker, ...options });
+    rowsWithoutRemoved(history?.periods, REMOVED_FIELDS.statement);
+    return history;
   }
 
   /**
@@ -528,6 +524,9 @@ export class Stocks {
    * the `sentisense_rating` metric.
    */
   async getRating(ticker: string): Promise<StockRatingResponse> {
-    return this.client.get(`/api/v1/rating/${pathSegment("stocks.getRating", "ticker", ticker.toUpperCase())}`);
+    return withoutRemoved(
+      await this.client.get<StockRatingResponse>(`/api/v1/rating/${pathSegment("stocks.getRating", "ticker", ticker.toUpperCase())}`),
+      REMOVED_FIELDS.rating,
+    );
   }
 }

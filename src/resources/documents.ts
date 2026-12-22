@@ -1,5 +1,6 @@
 import type { APIClient } from "../client.js";
 import { pathSegment } from "../pathSegment.js";
+import { REMOVED_FIELDS, withoutRemoved } from "../removed.js";
 import type {
   DocumentSearchResponse,
   DocumentSource,
@@ -20,35 +21,50 @@ export class Documents {
 
   /** Get document metrics for a stock. The rows are in `documents`. */
   async getByTicker(ticker: string, options?: GetByTickerOptions): Promise<DocumentSearchResponse> {
-    return this.client.get(`/api/v1/documents/ticker/${pathSegment("documents.getByTicker", "ticker", ticker)}`, options);
+    return withoutRemoved(
+      await this.client.get<DocumentSearchResponse>(`/api/v1/documents/ticker/${pathSegment("documents.getByTicker", "ticker", ticker)}`, options),
+      REMOVED_FIELDS.documents,
+    );
   }
 
   /** Get document metrics for a stock within a date range. The rows are in `documents`. */
   async getByTickerRange(ticker: string, options: GetByTickerRangeOptions): Promise<DocumentSearchResponse> {
-    return this.client.get(
-      `/api/v1/documents/ticker/${pathSegment("documents.getByTickerRange", "ticker", ticker)}/range`,
-      options,
+    return withoutRemoved(
+      await this.client.get<DocumentSearchResponse>(
+        `/api/v1/documents/ticker/${pathSegment("documents.getByTickerRange", "ticker", ticker)}/range`,
+        options,
+      ),
+      REMOVED_FIELDS.documents,
     );
   }
 
   /** Get document metrics for an ontology entity. The rows are in `documents`. */
   async getByEntity(entityId: string, options?: GetByEntityOptions): Promise<DocumentSearchResponse> {
-    return this.client.get(
-      `/api/v1/documents/entity/${pathSegment("documents.getByEntity", "entityId", entityId)}`,
-      options,
+    return withoutRemoved(
+      await this.client.get<DocumentSearchResponse>(
+        `/api/v1/documents/entity/${pathSegment("documents.getByEntity", "entityId", entityId)}`,
+        options,
+      ),
+      REMOVED_FIELDS.documents,
     );
   }
 
   /** Smart search with natural language query parsing. The rows are in `documents`. */
   async search(query: string, options?: SearchDocumentsOptions): Promise<DocumentSearchResponse> {
-    return this.client.get("/api/v1/documents/search", { query, ...options });
+    return withoutRemoved(
+      await this.client.get<DocumentSearchResponse>("/api/v1/documents/search", { query, ...options }),
+      REMOVED_FIELDS.documents,
+    );
   }
 
   /** Get latest document metrics from a source type. The rows are in `documents`. */
   async getBySource(source: DocumentSource, options?: GetBySourceOptions): Promise<DocumentSearchResponse> {
-    return this.client.get(
-      `/api/v1/documents/source/${pathSegment("documents.getBySource", "source", source)}`,
-      options,
+    return withoutRemoved(
+      await this.client.get<DocumentSearchResponse>(
+        `/api/v1/documents/source/${pathSegment("documents.getBySource", "source", source)}`,
+        options,
+      ),
+      REMOVED_FIELDS.documents,
     );
   }
 
@@ -63,8 +79,8 @@ export class Documents {
    * The response carries `storySource` and `isLive` alongside the story body, plus a
    * `timeline` array of dated updates, newest first and empty when the story has none.
    */
-  async getStoryDetail(clusterId: string): Promise<StoryDetail> {
-    return this.client.get(`/api/v1/documents/stories/${pathSegment("documents.getStoryDetail", "clusterId", clusterId)}`);
+  async getStoryDetail(storyId: string): Promise<StoryDetail> {
+    return this.client.get(`/api/v1/documents/stories/${pathSegment("documents.getStoryDetail", "storyId", storyId)}`);
   }
 
   /**

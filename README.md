@@ -141,6 +141,10 @@ if (!status.ok) console.log(status.error?.message); // the DNS, connection, prox
 
 ## Response shapes
 
+A field the API adds before this package declares it is in the object all the same: read it with a cast, `(row as Record<string, unknown>).newField`.
+
+**Accounts without market prices.** Some Data License accounts do not get market prices through the API. On those, price fields such as `quote.currentPrice` are `null`, and the calls for prices, charts and the two screener runs throw `AuthenticationError` with `code: "market_price_data_app_only"`. The key is fine and everything else works. [Which calls and fields](https://sentisense.ai/docs/api/#accounts-without-market-prices)
+
 Most methods resolve to the data itself. Two kinds of response wrap it, and the return types say which, so `.data` and `.documents` type-check without a cast.
 
 **1. Tier-gated endpoints return a preview envelope.** Consumer Pulse is an exception. It puts preview fields beside `rows` or `products`. For the methods below, the payload is in `data`. `isPreview` says whether your plan got a shortened version, and `totalCount` is the full size when the server knows it. These are the methods that return it:
@@ -482,7 +486,7 @@ client.ontology.getPopularEntities()                                  // the mos
 client.ontology.searchEntities("Tesla", { type: "company", limit: 5 }) // turn a name into a ticker and slug
 ```
 
-`searchEntities` returns a plain array, empty when nothing matches. `client.kb` and the `KBEntity` type are the earlier names of `client.ontology` and `OntologyEntity`; they still work and are deprecated. `/api/v1/kb` is the earlier name for these routes; it still works and is deprecated. [Ontology API docs](https://sentisense.ai/docs/api/ontology/)
+`searchEntities` returns a plain array, empty when nothing matches. `/api/v1/kb` is the earlier name for these routes; it still works and is deprecated. [Ontology API docs](https://sentisense.ai/docs/api/ontology/)
 
 ## Error handling
 
@@ -520,6 +524,24 @@ Older copies of this README, cached by search engines and AI tools, list methods
 | `entityMetrics.getMentions`, `getMentionCount`, `getMentionCountBySource` | `entityMetrics.getMetrics(symbol, { metricType: "mentions" })` or `entityMetrics.getDistribution(symbol, "mentions")` | 0.30.0 |
 | `kb.getEntity`, `kb.getAllEntities` | `ontology.getPopularEntities()`, `stocks.getEntities(ticker)` or `ontology.searchEntities(q)` | 0.30.0, 0.31.0 |
 | Types `RatedStockRating`, `UnratedStockRating` | `StockRating`, `StockNotRated`; `stocks.getRating()` returns `StockRatingResponse` | 0.51.0 |
+| `client.kb`, the `KBEntity` type | `client.ontology`, `OntologyEntity` | 1.0.0 |
+| Types `InstitutionalFlowsResponse`, `InsightPreviewResponse` | `InstitutionalFlows`, `PreviewResponse<Insight[]>` | 1.0.0 |
+
+These fields are gone since 1.0.0. TypeScript rejects them; in plain JavaScript one whose value is gone reads as `undefined`:
+
+| Old field or option | Use instead |
+|---------------------|-------------|
+| `name` on `stocks.listDetailed()` rows | `simpleName` or `companyName` |
+| `id`, `iconUrl`, `entityId` and `name` on entity rows | `urlSlug` and `displayName` |
+| `searchTicker` on document searches | `matchedEntities` |
+| `sharesOutstanding` on fundamentals | `weightedAverageSharesDiluted` or `weightedAverageSharesBasic` |
+| `source` and `timeframe` on a fundamentals period | `lineSources` and `fiscalPeriod` |
+| `updatedAt`, `observedAt` on analyst consensus | `updatedAtEpoch`, `observedAtEpoch` |
+| `hierarchicalKey` on metrics breakdown rows | `entityId` |
+| `kbEntityId` on similar stocks | `symbol` |
+| `source` on consensus history, `rankingVersion` on ranked earnings, `betaNotice` on the Rating | nothing: drop it |
+| `forced` on `stocks.getProfile()` | nothing: you get the cached profile |
+| `forceRefresh` on `stocks.getAISummary()` | nothing: it was no longer sent |
 
 ## Links
 

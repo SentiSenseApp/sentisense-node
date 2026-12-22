@@ -47,7 +47,7 @@ describe("SentiSense client", () => {
     expect(client.entityMetrics).toBeDefined();
     expect(client.newsSignals).toBeDefined();
     expect(client.marketMood).toBeDefined();
-    expect(client.kb).toBeDefined();
+    expect(client.ontology).toBeDefined();
   });
 
   it("sets API key header", async () => {

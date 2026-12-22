@@ -198,6 +198,9 @@ type Undeclared<Body, Model> = Body extends readonly (infer B)[]
     ? { [K in keyof Body & string]-?: K extends keyof Model ? Undeclared<Body[K], NonNullable<Model[K]>> : K }[keyof Body & string]
     : never;
 
+/** Entity row keys the API still sends and the client drops. */
+type Retiring = "id" | "iconUrl";
+
 describe("Consumer Pulse types", () => {
   // Types are erased at runtime, so `npm run typecheck` is what checks this block.
   it("declare every key the API sends, under the name it sends", () => {
@@ -208,9 +211,9 @@ describe("Consumer Pulse types", () => {
     expectTypeOf<Undeclared<typeof cases.companySocialPreview, PulseCompanySocial>>().toEqualTypeOf<never>();
     expectTypeOf<Undeclared<typeof cases.entities, PulseEntities>>().toEqualTypeOf<"futureField" | "newField">();
     expectTypeOf<Undeclared<typeof cases.discoveries, PulseDiscoveries>>().toEqualTypeOf<"futureField">();
-    expectTypeOf<Undeclared<typeof cases.getEntity, EntityDetail>>().toEqualTypeOf<"futureField">();
-    expectTypeOf<Undeclared<typeof cases.getEntityPerson, EntityDetail>>().toEqualTypeOf<never>();
-    expectTypeOf<Undeclared<typeof cases.getEntityCompany, EntityDetail>>().toEqualTypeOf<never>();
+    expectTypeOf<Undeclared<typeof cases.getEntity, EntityDetail>>().toEqualTypeOf<"futureField" | Retiring>();
+    expectTypeOf<Undeclared<typeof cases.getEntityPerson, EntityDetail>>().toEqualTypeOf<Retiring>();
+    expectTypeOf<Undeclared<typeof cases.getEntityCompany, EntityDetail>>().toEqualTypeOf<Retiring>();
     expectTypeOf<Undeclared<typeof cases.getWhatChanged, WhatChanged>>().toEqualTypeOf<"futureField">();
     expectTypeOf<Undeclared<typeof cases.preview, WhatChanged>>().toEqualTypeOf<"futureField">();
   });

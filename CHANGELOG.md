@@ -1,5 +1,55 @@
 # Changelog
 
+## 1.0.0
+
+From this release on, a name or a shape is removed only in a new major version. The README ends with
+what to use for each name that is gone.
+
+### Changed
+
+- A price can be missing. Price fields are optional and nullable on `StockQuote`, `ExtendedHoursInfo`,
+  `SimilarStock`, `EarningsReaction`, `RankedReportedEarnings`, the earnings statistics, analyst
+  consensus, calls and coverage, fundamentals, 13F flows and `PulseStockProducts`, because an account
+  without market prices gets `null` there. Check before you compute with one.
+- Entity ids read `kb-person-65` everywhere (`kbEntityId`, `entityId` and an entity's own `id`),
+  whichever spelling the API sent. Methods that take an id accept both spellings.
+  Ids you stored as `kb/person/65`, and code that compares with that spelling, stop matching:
+  replace the two slashes with dashes.
+- `EntityDetail.relatedEntities` holds the new `RelatedEntity`. It has no `id`, and `relation`
+  is there and no longer on `EntityDetailRow`.
+- `Fundamentals`, `StockEntity`, `OntologyEntity` and `MarketMood` declare every field and no longer
+  accept any other name, so a removed or misspelled field fails to compile. To read one by a computed
+  name, or one the API adds later, cast to `Record<string, unknown>`.
+- `MarketMood` is typed in full, and every response and option type can be imported by name.
+- `stocks.getMetricsBreakdown` requires `startTime` and `endTime`, as the API does.
+- The five rating counts on `AnalystConsensus` can be `null`. On a free preview they are hidden:
+  `withheldFields` names them.
+- Types that did not match the response: `FundamentalsPeriod.fiscalYear` is text; `filters` is
+  absent on a curated screen that only sorts; `filerCount`, `baselineFilerCount`, `discontinued` and
+  `discontinuedNote` can be `null`; `url` on a tracker row can be absent.
+
+### Removed
+
+TypeScript rejects each of these. Plain JavaScript gets no error for a field: one whose value is gone
+reads as `undefined`, so search your code for these names. `client.kb` throws a `SentiSenseError` that
+names `client.ontology`.
+
+- `client.kb` and the types `KBEntity`, `InstitutionalFlowsResponse` and `InsightPreviewResponse`:
+  use `client.ontology`, `OntologyEntity`, `InstitutionalFlows` and `PreviewResponse<Insight[]>`.
+- `StockDetail.name`: use `simpleName` or `companyName`.
+- `id` and `iconUrl` on the rows of `stocks.getEntities`, `ontology.getPopularEntities` and
+  `relatedEntities`, and the never-sent `entityId` and `name`: use `urlSlug` and `displayName`.
+- `DocumentSearchResponse.searchTicker`: use `matchedEntities`.
+- `sharesOutstanding`, `source` and `timeframe` on a fundamentals period: use
+  `weightedAverageSharesDiluted` or `weightedAverageSharesBasic`, `lineSources` and `fiscalPeriod`.
+- `updatedAt` and `observedAt` on analyst consensus: use `updatedAtEpoch` and `observedAtEpoch`.
+- `source` on analyst consensus history points, `SimilarStock.kbEntityId`,
+  `RankedEarnings.rankingVersion` and `betaNotice` on the Rating: nothing replaces them.
+- `hierarchicalKey` on `stocks.getMetricsBreakdown` rows: use `entityId`.
+- The option `forced` on `stocks.getProfile`, which made the API fetch a profile again instead of
+  answering from its cache. There is no replacement: leave it out and you get the cached profile.
+- The option `forceRefresh` on `stocks.getAISummary`, which was no longer sent.
+
 ## 0.94.0
 
 ### Added

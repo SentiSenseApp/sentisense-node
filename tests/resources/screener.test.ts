@@ -167,8 +167,8 @@ describe("screener.screens", () => {
     // Curated plans identify the field with `field`, not `fieldName`. Both are
     // accepted on the way in, but a consumer reading only `fieldName` off a
     // curated plan sees nothing at all.
-    expect(res.screens[0].plan.filters[0].field).toBe("SENTI_SCORE_7D");
-    expect(res.screens[0].plan.filters[0].fieldName).toBeUndefined();
+    expect(res.screens[0].plan.filters?.[0].field).toBe("SENTI_SCORE_7D");
+    expect(res.screens[0].plan.filters?.[0].fieldName).toBeUndefined();
   });
 
   it("round-trips a curated plan straight into run", async () => {

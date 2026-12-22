@@ -1,10 +1,11 @@
 import type { APIClient } from "../client.js";
 import { pathSegment } from "../pathSegment.js";
+import { REMOVED_FIELDS, rowsWithoutRemoved } from "../removed.js";
 import type { PreviewResponse } from "../types.js";
 
 export interface AnalystConsensus {
   ticker: string;
-  currentPrice: number | null;
+  currentPrice?: number | null;
   targetLow: number | null;
   targetMean: number | null;
   targetHigh: number | null;
@@ -13,17 +14,15 @@ export interface AnalystConsensus {
   upsidePercent: number | null;
   consensusLabel: string | null;
   recommendationMean: number | null;
-  /** PRO-only; zero in the free preview. */
-  strongBuy: number;
-  /** PRO-only; zero in the free preview. */
-  buy: number;
-  /** PRO-only; zero in the free preview. */
-  hold: number;
-  /** PRO-only; zero in the free preview. */
-  sell: number;
-  /** PRO-only; zero in the free preview. */
-  strongSell: number;
-  updatedAt: string | null;
+  /**
+   * The five rating counts are PRO only. A free preview sends `0` or `null` for them and lists them
+   * in `withheldFields`, so check there before you read a zero.
+   */
+  strongBuy: number | null;
+  buy: number | null;
+  hold: number | null;
+  sell: number | null;
+  strongSell: number | null;
   /** As-of instant of the row in epoch seconds. Returned on every tier, free preview included. */
   updatedAtEpoch: number | null;
 }
@@ -32,21 +31,14 @@ export interface AnalystConsensus {
 export interface AnalystConsensusHistoryPoint {
   /** Market-calendar date of the observation, `"YYYY-MM-DD"`. */
   snapshotDate: string;
-  /** UTC observation instant, formatted as ISO-8601 with whole seconds. */
-  observedAt: string;
   /** UTC observation instant in epoch seconds. */
   observedAtEpoch: number;
-  /**
-   * @deprecated Always an empty string; do not read it. Kept so existing code keeps
-   * working, and will be removed in a future release.
-   */
-  source: string;
   /**
    * `false` when the vendor panel did not come back that day and the distribution
    * counts are carried forward.
    */
   countsObserved: boolean;
-  currentPrice: number | null;
+  currentPrice?: number | null;
   targetLow: number | null;
   targetMean: number | null;
   /** `null` in a free preview. */
@@ -302,7 +294,7 @@ export interface AnalystNote {
   analyst: AnalystRef | null;
   priceTarget: number | null;
   adjPriceTarget: number | null;
-  priceWhenPosted: number | null;
+  priceWhenPosted?: number | null;
   newsTitle: string | null;
   newsUrl: string | null;
   newsPublisher: string | null;
@@ -445,7 +437,7 @@ export interface AnalystCall {
   firm: string;
   priceTarget: number | null;
   adjPriceTarget: number | null;
-  priceWhenPosted: number | null;
+  priceWhenPosted?: number | null;
   newsTitle: string | null;
   newsUrl: string | null;
   newsPublisher: string | null;
@@ -504,10 +496,12 @@ export class Analyst {
     ticker: string,
     options?: GetAnalystConsensusHistoryOptions,
   ): Promise<PreviewResponse<AnalystConsensusHistory>> {
-    return this.client.get(
+    const result = await this.client.get<PreviewResponse<AnalystConsensusHistory>>(
       `/api/v1/analyst/${pathSegment("analyst.consensusHistory", "ticker", ticker.toUpperCase())}/consensus/history`,
       options,
     );
+    rowsWithoutRemoved(result?.data?.history, REMOVED_FIELDS.consensusDay);
+    return result;
   }
 
   /**

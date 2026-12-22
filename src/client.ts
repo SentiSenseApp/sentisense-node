@@ -9,6 +9,8 @@ import {
   TemporarilyUnavailableError,
   type ErrorBody,
 } from "./errors.js";
+import { withPublicIds } from "./entityIds.js";
+import { removedError } from "./removed.js";
 import { Analyst } from "./resources/analyst.js";
 import { Calendar } from "./resources/calendar.js";
 import { Documents } from "./resources/documents.js";
@@ -320,11 +322,6 @@ export class SentiSense implements APIClient {
   readonly pulse: Pulse;
   /** The ontology: entity detail, popular entities and search. */
   readonly ontology: Ontology;
-  /**
-   * The same instance as `ontology`, under its earlier name.
-   * @deprecated Use `client.ontology`.
-   */
-  readonly kb: Ontology;
   readonly indexes: Indexes;
   readonly trackers: Trackers;
   readonly calendar: Calendar;
@@ -364,13 +361,20 @@ export class SentiSense implements APIClient {
     this.marketSummary = new MarketSummaryResource(this);
     this.pulse = new Pulse(this);
     this.ontology = new Ontology(this);
-    this.kb = this.ontology;
     this.indexes = new Indexes(this);
     this.trackers = new Trackers(this);
     this.calendar = new Calendar(this);
     this.earnings = new Earnings(this);
     this.screener = new Screener(this);
     this.options = new Options(this);
+  }
+
+  /**
+   * Removed in 1.0.0: use `client.ontology`.
+   * @deprecated
+   */
+  get kb(): never {
+    throw removedError("client.kb", "Use client.ontology.");
   }
 
   /**
@@ -531,7 +535,7 @@ export class SentiSense implements APIClient {
           await this.handleErrorResponse(response);
         }
 
-        return (await response.json()) as T;
+        return withPublicIds((await response.json()) as T);
       } catch (error) {
         if (error instanceof SentiSenseError) throw error;
         if (!isNetworkFailure(error, controller.signal.aborted)) {

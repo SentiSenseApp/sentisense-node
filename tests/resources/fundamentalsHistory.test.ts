@@ -93,7 +93,6 @@ describe("stocks.getFundamentalsHistory", () => {
     expect(history.count).toBe(2);
 
     const [sec, provider] = history.periods;
-    expect(sec.source).toBe("SEC");
     expect(sec.sourceRef).toBe("0000000001-26-000057");
     expect(sec.secFiled).toBe("2026-11-04");
     expectTypeOf(sec.lineSources).toEqualTypeOf<Record<string, FundamentalsLineSource> | undefined>();
@@ -105,10 +104,9 @@ describe("stocks.getFundamentalsHistory", () => {
     expect(sec.capitalExpenditure).toBe(-580000000);
 
     // Absent, not null, on a period that does not come from an SEC-backed record.
-    for (const key of ["source", "sourceRef", "secFiled", "lineSources"]) {
+    for (const key of ["sourceRef", "secFiled", "lineSources"]) {
       expect(Object.prototype.hasOwnProperty.call(provider, key)).toBe(false);
     }
-    expect(provider.source).toBeUndefined();
     expect(provider.lineSources).toBeUndefined();
   });
 

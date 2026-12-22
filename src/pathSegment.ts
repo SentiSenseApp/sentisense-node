@@ -1,3 +1,4 @@
+import { publicId } from "./entityIds.js";
 import { SentiSenseError } from "./errors.js";
 
 /** The `code` of the error a refused path argument throws. No request was sent. */
@@ -31,5 +32,5 @@ export function pathSegment(method: string, name: string, value: unknown): strin
       INVALID_ARGUMENT,
     );
   }
-  return encodeURIComponent(text);
+  return encodeURIComponent(publicId(text));
 }

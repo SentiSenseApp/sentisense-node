@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SentiSense from "../../src/index.js";
-import type { EntitySearchResult, KBEntity, OntologyEntity } from "../../src/index.js";
+import { publicId, withPublicIds } from "../../src/entityIds.js";
+import type { EntitySearchResult } from "../../src/index.js";
 
 const mockFetch = vi.fn();
 
@@ -87,36 +87,50 @@ describe("ontology.getPopularEntities", () => {
   });
 });
 
-describe("kb, the deprecated name of ontology", () => {
-  it("is the same instance as client.ontology", () => {
-    expect(client.kb).toBe(client.ontology);
+describe("entity ids", () => {
+  const row = { displayName: "x", type: "PERSON", urlSlug: "x", iconUrl: null };
+
+  it("leaves the retiring keys out of lists", async () => {
+    const kept = { displayName: "x", type: "PERSON", urlSlug: "x" };
+    mockFetch.mockResolvedValueOnce(jsonResponse([{ ...row, id: "kb/person/1" }]));
+    expect(await client.ontology.getPopularEntities()).toEqual([kept]);
+    mockFetch.mockResolvedValueOnce(jsonResponse([{ ...row, id: "kb/person/1" }]));
+    expect(await client.stocks.getEntities("AAPL")).toEqual([kept]);
   });
 
-  it("returns the same rows from the ontology routes", async () => {
-    const rows = [{ id: "e-1", displayName: "Apple Inc.", type: "COMPANY", urlSlug: "apple" }];
-    mockFetch.mockResolvedValueOnce(jsonResponse(rows));
-    const viaOntology = await client.ontology.getPopularEntities();
-    mockFetch.mockResolvedValueOnce(jsonResponse(rows));
-    const viaKb = await client.kb.getPopularEntities();
-    expect(viaKb).toEqual(viaOntology);
-    expect(mockFetch.mock.calls[1][0] as string).toContain("/api/v1/ontology/entities/popular");
-
-    mockFetch.mockResolvedValueOnce(jsonResponse([]));
-    await client.kb.searchEntities("Tesla");
-    expect(mockFetch.mock.calls[2][0] as string).toContain("/api/v1/ontology/entities/search");
+  it("keeps an id on the entity you asked for only", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({
+      entity: { ...row, id: "kb/person/66" },
+      relatedEntities: [{ ...row, id: "kb/company/35", relation: { type: "LEADS", direction: "outbound" } }],
+    }));
+    const detail = await client.ontology.getEntity("kb/person/66");
+    expect(mockFetch.mock.calls[0][0]).toBe("https://app.sentisense.ai/api/v1/ontology/entities/kb-person-66");
+    expect(detail.entity.id).toBe("kb-person-66");
+    expect(Object.keys(detail.entity)).not.toContain("iconUrl");
+    expect(detail.relatedEntities[0].relation?.type).toBe("LEADS");
+    expect(Object.keys(detail.relatedEntities[0])).not.toContain("id");
   });
 
-  it("KBEntity is the OntologyEntity type", () => {
-    const entity: OntologyEntity = { id: "e-1", displayName: "Apple Inc.", type: "COMPANY" } as OntologyEntity;
-    const legacy: KBEntity = entity;
-    const back: OntologyEntity = legacy;
-    expect(back).toBe(entity);
+  it.each([true, false])("reads every id the same before and after the API switches (slash: %s)", async (slash) => {
+    const kb = (kind: string, n: number) => (slash ? `kb/${kind}/${n}` : `kb-${kind}-${n}`);
+    mockFetch.mockResolvedValueOnce(jsonResponse([{ ticker: "AAPL", kbEntityId: kb("company", 1) }]));
+    expect((await client.stocks.listDetailed())[0].kbEntityId).toBe("kb-company-1");
+    mockFetch.mockResolvedValueOnce(jsonResponse({ documents: [{ id: "1", sentiment: [{ entityId: kb("etf", 28) }] }] }));
+    expect((await client.documents.getByTicker("VOO")).documents[0].sentiment[0].entityId).toBe("kb-etf-28");
+    mockFetch.mockResolvedValueOnce(jsonResponse({
+      kbEntityId: kb("company", 1),
+      entities: [{ entityId: kb("person", 1), hierarchicalKey: `${kb("company", 1)}#x`, value: 2 }],
+    }));
+    expect(await client.stocks.getMetricsBreakdown("AAPL", "sentiment", { startTime: 1, endTime: 2 })).toEqual({
+      kbEntityId: "kb-company-1",
+      entities: [{ entityId: "kb-person-1", value: 2 }],
+    });
   });
 
-  it("marks client.kb and KBEntity @deprecated in the source", () => {
-    const client_ = readFileSync(new URL("../../src/client.ts", import.meta.url), "utf8");
-    expect(client_).toMatch(/@deprecated Use `client\.ontology`\.\s*\*\/\s*readonly kb: Ontology;/);
-    const types = readFileSync(new URL("../../src/types.ts", import.meta.url), "utf8");
-    expect(types).toMatch(/@deprecated Use `OntologyEntity`\.\s*\*\/\s*export type KBEntity = OntologyEntity;/);
+  it("changes nothing that is not an entity id", () => {
+    expect(publicId("Tim-Cook")).toBe("Tim-Cook");
+    expect(publicId("kb/a/b/c")).toBe("kb/a/b/c");
+    expect(publicId(null)).toBeNull();
+    expect(withPublicIds({ note: "kb/person/1", kbEntityId: null })).toEqual({ note: "kb/person/1", kbEntityId: null });
   });
 });

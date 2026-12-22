@@ -122,9 +122,10 @@ export interface StockPrice {
  */
 export interface ExtendedHoursInfo {
   session: "pre" | "post";
-  price: number;
-  change: number;
-  changePercent: number;
+  /** The three are absent or `null` for an account without market prices. */
+  price?: number | null;
+  change?: number | null;
+  changePercent?: number | null;
 }
 
 /**
@@ -136,15 +137,15 @@ export interface ExtendedHoursInfo {
 export interface StockQuote {
   ticker: string;
   /** Regular-session price, delayed 15 minutes. During RTH: the most recent regular-session value. Otherwise: most recent RTH close. */
-  currentPrice: number | null;
-  change: number | null;
-  changePercent: number | null;
+  currentPrice?: number | null;
+  change?: number | null;
+  changePercent?: number | null;
   /** Session volume. Absent when the API has no volume for the symbol. */
   volume?: number | null;
-  open: number | null;
-  dayHigh: number | null;
-  dayLow: number | null;
-  previousClose: number | null;
+  open?: number | null;
+  dayHigh?: number | null;
+  dayLow?: number | null;
+  previousClose?: number | null;
   /** 52-week high. Absent when unavailable. */
   week52High?: number | null;
   /** 52-week low. Absent when unavailable. */
@@ -244,11 +245,6 @@ export interface ShareClass {
  */
 export interface StockDetail {
   ticker: string;
-  /**
-   * @deprecated The API never sends this field. It is filled from `simpleName` so
-   * older code keeps working; read `simpleName` or `companyName` instead.
-   */
-  name: string;
   /** Short display name, e.g. "Agilent". */
   simpleName: string;
   /** Legal name, e.g. "Agilent Technologies, Inc.". */
@@ -269,10 +265,9 @@ export interface StockDetail {
 export interface SimilarStock {
   symbol: string;
   name: string;
-  /** @deprecated No longer returned by the API; use `symbol` to identify the peer. Will be removed in a future release. */
-  kbEntityId?: string;
-  price: number | null;
-  changePercent: number | null;
+  /** Absent or `null` for an account without market prices. */
+  price?: number | null;
+  changePercent?: number | null;
 }
 
 /** One ETF that holds a given stock. Returned by `stocks.getEtfs`. */
@@ -339,12 +334,7 @@ export interface StockProfile {
  * Address the entity by `urlSlug` (the handle the metric and document endpoints take) and
  * label it with `displayName`.
  */
-export interface StockEntity {
-  /**
-   * Entity id as sent by the API.
-   * @deprecated Not a stable public identifier. Use `urlSlug` to refer to an entity.
-   */
-  id: string;
+export type StockEntity = {
   /** Human-readable name, e.g. `"Tim Cook"`. */
   displayName: string;
   /** Entity type, e.g. `"PERSON"`, `"COMPANY"`, `"PRODUCT_OR_SERVICE"`. */
@@ -357,16 +347,9 @@ export interface StockEntity {
   title?: string | null;
   /** A product's category. `null` for non-products. */
   category?: string | null;
-  /** Icon image URL, or `null` when none is assigned. */
-  iconUrl?: string | null;
   /** App Store id when the product has a tracked companion app. Omitted otherwise. */
   appId?: string | null;
-  /** @deprecated Never sent by the API. To refer to the entity, use `urlSlug`. */
-  entityId: string;
-  /** @deprecated Never sent by the API; read `displayName`. */
-  name: string;
-  [key: string]: unknown;
-}
+};
 
 /** Options for `stocks.getGraph()`. */
 export interface GetStockGraphOptions {
@@ -434,7 +417,7 @@ export interface GraphCounts {
 }
 
 /**
- * The company knowledge graph around one stock, from `GET /api/v1/stocks/{ticker}/graph`:
+ * The ontology graph around one stock, from `GET /api/v1/stocks/{ticker}/graph`:
  * the people, products, peers and other entities linked to the company, and the typed
  * relationships between them. Every identifier is a slug.
  */
@@ -599,19 +582,22 @@ export interface EpsBasisRepair {
 /**
  * One period of filed financial statement data from `stocks.getFundamentals()`.
  *
- * The index signature is deliberate: the response carries the full income statement, balance
- * sheet, and cash flow line items, and more are added over time, so every field is reachable
- * whether or not it is typed here. The cash-flow block below is typed because its sign and
- * relationships are easy to get wrong.
+ * Every field the API sends is declared. One it adds later is in the object all the same: cast to
+ * `Record<string, unknown>` to read it before this package declares it.
  */
-export interface Fundamentals {
+export type Fundamentals = {
   ticker: string;
-  /**
-   * @deprecated Not sent on a statement period. Read the period's `fiscalPeriod`, or
-   * `FundamentalsHistory.timeframe` for the timeframe a history was requested in. Kept optional
-   * so existing code keeps compiling.
-   */
-  timeframe?: string;
+  companyName?: string | null;
+  /** `"Q1"` to `"Q4"` on quarterly rows, `"FY"` on annual rows. */
+  fiscalPeriod?: string | null;
+  /** The company's own fiscal-year label, such as `"2026"`. */
+  fiscalYear?: string | null;
+  /** ISO date `"YYYY-MM-DD"`. */
+  periodEndDate?: string | null;
+  /** 3, 6 or 12. */
+  periodMonths?: number | null;
+  /** ISO date `"YYYY-MM-DD"`. */
+  filingDate?: string | null;
   /**
    * The currency the filer reports in ("USD", "KRW", "EUR", ...). Statement figures are as
    * reported in this currency and are never converted to US dollars: foreign companies listed
@@ -687,23 +673,6 @@ export interface Fundamentals {
    */
   weightedAverageSharesDiluted?: number | null;
   /**
-   * @deprecated Stops being populated on 2026-12-15. Despite the name this is never a
-   * period-end shares-outstanding count, and it means different things on different rows: a
-   * diluted weighted average, a basic weighted average where no diluted figure exists, or an
-   * estimate derived from market capitalisation. It is being retired rather than redefined
-   * because no single definition would be true of every row it has already served.
-   *
-   * Use `weightedAverageSharesDiluted` or `weightedAverageSharesBasic`, and handle `null`,
-   * which now means the provider did not report that count instead of silently substituting
-   * the other one. Reading `weightedAverageSharesDiluted` and falling back to
-   * `weightedAverageSharesBasic` when null reproduces the statement-history form of the old
-   * field, which is what most callers were reading; it does not reproduce the rows that
-   * carried no value, nor the market-capitalisation-derived estimate on the latest snapshot.
-   */
-  sharesOutstanding?: number | null;
-  /** @deprecated */
-  source?: "SEC" | "CURATED" | "" | (string & {});
-  /**
    * SEC accession number (`0000000000-00-000000`) of the newest filing behind the period's
    * SEC-sourced lines. Present only when `lineSources` is.
    */
@@ -717,8 +686,43 @@ export interface Fundamentals {
    * one. Lines read from the filing are served as filed, in whole units.
    */
   lineSources?: Record<string, FundamentalsLineSource>;
-  [key: string]: unknown;
-}
+  revenue?: number | null;
+  costOfRevenue?: number | null;
+  grossProfit?: number | null;
+  operatingIncome?: number | null;
+  netIncome?: number | null;
+  /** Earnings per share. Its basis depends on the source: read `epsBasic` or `epsDiluted` for a known one. */
+  eps?: number | null;
+  totalAssets?: number | null;
+  totalLiabilities?: number | null;
+  totalEquity?: number | null;
+  currentAssets?: number | null;
+  currentLiabilities?: number | null;
+  cash?: number | null;
+  debt?: number | null;
+  longTermDebt?: number | null;
+  /** Percent, like the two margins and the two returns below. */
+  grossMargin?: number | null;
+  operatingMargin?: number | null;
+  netMargin?: number | null;
+  roe?: number | null;
+  roa?: number | null;
+  currentRatio?: number | null;
+  debtToEquity?: number | null;
+  /** Trailing twelve months. This field and the ones below are `null` on every history row. */
+  revenueTTM?: number | null;
+  netIncomeTTM?: number | null;
+  epsTTM?: number | null;
+  quartersIncluded?: number | null;
+  peRatio?: number | null;
+  pbRatio?: number | null;
+  psRatio?: number | null;
+  marketCap?: number | null;
+  currentPrice?: number | null;
+  preIpoFiling?: Record<string, unknown> | null;
+  /** When the period was read, epoch seconds. */
+  fetchedAt?: number;
+};
 
 /** One statement line read from the company's SEC filing, as listed in {@link Fundamentals.lineSources}. */
 export interface FundamentalsLineSource {
@@ -913,7 +917,7 @@ export interface FundamentalsPe {
  */
 export interface TtmFundamentals {
   ticker: string;
-  currentPrice?: number;
+  currentPrice?: number | null;
   peTTM?: number | null;
   psTTM?: number | null;
   epsTTM?: number | null;
@@ -962,7 +966,8 @@ export interface HistoricalRevenue {
 
 export interface FundamentalsPeriod {
   fiscalPeriod: string;
-  fiscalYear: number;
+  /** The company's own fiscal-year label, such as `"2026"`: text, as the API sends it. */
+  fiscalYear: string;
 }
 
 /**
@@ -1102,23 +1107,16 @@ export interface GetStockEtfsOptions {
   limit?: number;
 }
 
-export interface GetProfileOptions {
-  forced?: boolean;
-}
-
 export interface GetAISummaryOptions {
   depth?: "basic" | "deep";
-  /**
-   * @deprecated Has no effect and is no longer sent. Reports are curated and served
-   * as published, so there is nothing for a caller to regenerate on demand. Accepted
-   * only so existing code keeps compiling; drop it from your call.
-   */
-  forceRefresh?: boolean;
 }
 
+/** The window `stocks.getMetricsBreakdown()` covers. The API requires both ends. */
 export interface GetMetricsBreakdownOptions {
-  startTime?: number;
-  endTime?: number;
+  /** Epoch milliseconds. */
+  startTime: number;
+  /** Epoch milliseconds. */
+  endTime: number;
 }
 
 export interface GetFundamentalsOptions {
@@ -1896,7 +1894,7 @@ export interface RatingFlag {
 export interface RatingBase {
   ticker: string;
   /**
-   * The stock's ontology id, e.g. `"kb/company/1"`. Addresses the metrics time series
+   * The stock's ontology id, e.g. `"kb-company-1"`. Addresses the metrics time series
    * without a second lookup.
    */
   kbEntityId: string;
@@ -1909,13 +1907,6 @@ export interface RatingBase {
   disclaimer: string;
   /** The company the ticker resolved to. Absent when the ontology holds no name for it. */
   companyName?: string;
-  /**
-   * Always an empty string. A stock's score can shift between `methodologyVersion` values, so read
-   * that field instead.
-   *
-   * @deprecated
-   */
-  betaNotice?: string;
 }
 
 /**
@@ -2063,8 +2054,6 @@ export interface DocumentSearchResponse {
   matchedEntities?: MatchedEntity[];
   /** Total matching documents before any limit was applied. */
   totalCount: number;
-  /** Ticker the query resolved to, or `null` when the query was not ticker-scoped. */
-  searchTicker: string | null;
   /** Source filter applied, or `"ALL"` when unfiltered. */
   source: string;
   startDate: string;
@@ -2599,22 +2588,15 @@ export interface InstitutionalFlows {
    * end), so only early filers are represented and the flows are partial.
    */
   isPending?: boolean;
-  /** Distinct 13F filers represented in this quarter. Present only when `isPending`. */
-  filerCount?: number;
+  /** Distinct 13F filers represented in this quarter. `null` unless `isPending`. */
+  filerCount?: number | null;
   /**
    * Distinct filers in the latest fully-filed quarter, as a coverage baseline for a
-   * pending quarter (e.g. `filerCount` 578 of `baselineFilerCount` 8789). Present only
-   * when `isPending`.
+   * pending quarter (e.g. `filerCount` 578 of `baselineFilerCount` 8789). `null`
+   * unless `isPending`.
    */
-  baselineFilerCount?: number;
+  baselineFilerCount?: number | null;
 }
-
-/**
- * @deprecated Names the INNER flows payload, but `getFlows()` returns the envelope
- * {@link PreviewResponse}<{@link InstitutionalFlows}>. Kept as an alias of the inner
- * shape so an existing import still resolves; will be removed in a future release.
- */
-export type InstitutionalFlowsResponse = InstitutionalFlows;
 
 export interface GetFlowsOptions {
   limit?: number;
@@ -2765,7 +2747,7 @@ export interface HoldersHistoryQuarter {
    */
   soldOutPositions: number;
   /** The quarter's average closing price, in US dollars. Absent when the quarter is unpriced. */
-  avgClosePrice?: number;
+  avgClosePrice?: number | null;
   /**
    * `netSharesChange * avgClosePrice`, in US dollars. Absent when `avgClosePrice` is,
    * never a stand-in zero.
@@ -3589,12 +3571,15 @@ export interface EarningsReaction {
   reportDate: string;
   /** Always present. `null` means the reacting session was inferred. */
   timing: "AMC" | "BMO" | null;
-  /** Close immediately before the reaction session. */
-  priorClose: number;
+  /**
+   * Close immediately before the reaction session. The three prices are absent or `null` for an
+   * account without market prices.
+   */
+  priorClose?: number | null;
   /** Close of the reaction session. */
-  nextClose: number;
+  nextClose?: number | null;
   /** Signed percent change from `priorClose` to `nextClose`. */
-  movePct: number;
+  movePct?: number | null;
 }
 
 /** Up to twelve measured earnings reactions for one ticker, newest first. */
@@ -3622,13 +3607,17 @@ export interface EarningsOutcomeStatistics {
   /** `count` divided by all classified events; `null` when the denominator is zero. */
   rate: number | null;
   withReaction: number;
-  fell: number;
-  rose: number;
-  flat: number;
-  /** `fell` divided by `withReaction`; `null` when the denominator is zero. */
-  fellRate: number | null;
+  /**
+   * Reactions that fell, rose or were flat. Absent or `null` when the group is one company and the
+   * account has no market prices.
+   */
+  fell?: number | null;
+  rose?: number | null;
+  flat?: number | null;
+  /** `fell` divided by `withReaction`; absent or `null` when there is no reaction to divide by. */
+  fellRate?: number | null;
   /** Mean signed session move as a percent, or `null` when no move is available. */
-  averageMovePct: number | null;
+  averageMovePct?: number | null;
 }
 
 /** Trailing comparison span for an earnings-statistics window. */
@@ -3646,9 +3635,10 @@ export interface EarningsStatisticsBaseline {
 /** Signed differences from the trailing baseline. */
 export interface EarningsStatisticsDeviation {
   beatRate: number | null;
-  beatsFellRate: number | null;
+  beatsFellRate?: number | null;
   beatRateIsMaterial: boolean;
-  beatsFellRateIsMaterial: boolean;
+  /** Absent or `null` when `beatsFellRate` is. */
+  beatsFellRateIsMaterial?: boolean | null;
 }
 
 /** Publication and materiality thresholds used for the statistics. */
@@ -3681,7 +3671,7 @@ export interface EarningsStatistics {
   miss: EarningsOutcomeStatistics;
   inline: EarningsOutcomeStatistics;
   /** Mean signed session move as a percent, or `null` when no move is available. */
-  averageMovePct: number | null;
+  averageMovePct?: number | null;
   /** Absent on `trailing_52w` and `all_time`. */
   baseline?: EarningsStatisticsBaseline;
   /** Absent when there is no baseline. */
@@ -3713,10 +3703,10 @@ export interface RankedReportedEarnings {
   surpriseFlag?: "SIGN_FLIP" | "OUTSIZED" | (string & {});
   outcome: "BEAT" | "MISS" | "INLINE" | "UNCLASSIFIED";
   /** Signed percent of the reacting session. */
-  movePct?: number;
+  movePct?: number | null;
   reactionPending?: boolean;
   /** Signed percent, present only while the reacting session is trading. */
-  liveReactionPct?: number;
+  liveReactionPct?: number | null;
   /**
    * The extended-hours move in signed percent, against the report day's regular close. Present
    * from 16:00 ET on the report date until the reacting session opens at 09:30 ET (across the
@@ -3726,7 +3716,7 @@ export interface RankedReportedEarnings {
    * pre-market move, against the same close. Omitted otherwise. Read it as the extended-hours move,
    * not as the reaction: `movePct`, which replaces it, covers a different interval.
    */
-  afterHoursReactionPct?: number;
+  afterHoursReactionPct?: number | null;
   awaitingConsensus?: boolean;
   /** US dollars. */
   marketCap?: number;
@@ -3734,8 +3724,8 @@ export interface RankedReportedEarnings {
   sentisenseScore7d?: number;
   /** 7-day average Score minus the 30-day average, in signed score units. Positive means strengthening. */
   scoreChange7d?: number;
-  /** Ranking importance from 0 to 1. */
-  importance: number;
+  /** Ranking importance from 0 to 1. Absent or `null` for an account without market prices. */
+  importance?: number | null;
 }
 
 /** One upcoming company in the earnings ranking. */
@@ -3777,8 +3767,6 @@ export interface RankedEarningsSection<T> {
 export interface RankedEarnings {
   /** When the ranking was computed, epoch seconds. */
   asOf: number;
-  /** Revision of the ordering rules. */
-  rankingVersion: string;
   reported: RankedEarningsSection<RankedReportedEarnings>;
   upcoming: RankedEarningsSection<RankedUpcomingEarnings>;
 }
@@ -4296,9 +4284,67 @@ export interface HeadlineScores {
 
 // ── Market Mood & Market Summary ─────────────────────────────
 
-export interface MarketMood {
-  [key: string]: unknown;
+/** One of the readings behind the Market Mood, in `market.signals`. Match on `key`. */
+export interface MarketMoodSignal {
+  key:
+    | "social_sentiment"
+    | "market_direction"
+    | "fear_gauge"
+    | "social_momentum"
+    | "spy_trend"
+    | "options_flow"
+    | (string & {});
+  label: string;
+  /** 0 to 100. */
+  value: number;
+  /** Against about 7 days ago. `null` when there is not enough history. */
+  change?: number | null;
 }
+
+/** One day of Market Mood history. A reading is `null` on a day it had none. */
+export interface MarketMoodHistoryPoint {
+  /** New York day, `"YYYY-MM-DD"`. */
+  date: string;
+  /** Epoch milliseconds. */
+  timestamp: number;
+  score: number;
+  socialSentiment?: number | null;
+  marketDirection?: number | null;
+  /** Risk appetite, read from the VIX and inverted. */
+  fearGauge?: number | null;
+  socialMomentum?: number | null;
+  spyTrend?: number | null;
+  optionsFlow?: number | null;
+}
+
+/** The market-wide Market Mood. */
+export interface MarketMoodMarket {
+  /** 0 to 100. `null` when there is no data. */
+  currentScore: number | null;
+  /** One of seven bands, `"Extreme Fear"` to `"Extreme Greed"`, or `"---"` without a score. */
+  phase: string;
+  /** Against about 7 days ago. `null` when there is not enough history. */
+  weeklyChange: number | null;
+  /** Up to six, only those in the latest reading. */
+  signals: MarketMoodSignal[];
+  /** Oldest first. */
+  history: MarketMoodHistoryPoint[];
+}
+
+/** One sector's Market Mood. */
+export interface MarketMoodSector {
+  /** 0 to 100. */
+  currentScore: number;
+  phase: string;
+  /** Against about 7 days ago. `null` when there is not enough history. */
+  weeklyChange?: number | null;
+}
+
+export type MarketMood = {
+  market: MarketMoodMarket;
+  /** By GICS sector name. */
+  sectors: Record<string, MarketMoodSector>;
+};
 
 /** Options for `MarketMoodResource.get()`. */
 export interface MarketMoodOptions {
@@ -4516,10 +4562,10 @@ export interface SentimentBreadth {
 
 /** AI-generated market summary with headline and analysis. */
 export interface MarketSummary {
-  /** Not populated by the API (always empty); retained for backward compatibility. */
-  totalMentions: number;
-  /** Not populated by the API (always empty); retained for backward compatibility. */
-  topActiveStocks: string[];
+  /** Not sent by the API; kept for backward compatibility. */
+  totalMentions?: number;
+  /** Not sent by the API; kept for backward compatibility. */
+  topActiveStocks?: string[];
   /** Timestamp when this data was last updated (epoch milliseconds). */
   lastUpdated: number;
   /** 1-2 sentence headline/punchline (may be null if unavailable). */
@@ -4555,22 +4601,6 @@ export interface LockedInsight {
   insightType: string;
   urgency: string;
   generatedAt: number;
-}
-
-/**
- * @deprecated The insights endpoints return `PreviewResponse<Insight[]>`, not this shape.
- * No endpoint emits `insights` or `locked`. Kept only so an existing import resolves;
- * will be removed in a future release.
- */
-export interface InsightPreviewResponse {
-  isPreview: true;
-  previewReason: PreviewReason;
-  /** Sorted, distinct paths masked, omitted or shortened in a Free preview. Empty if nothing was withheld. */
-  withheldFields?: string[];
-  /** Full insight objects for the top N results. */
-  insights: Insight[];
-  /** Metadata-only entries for the remaining signals. */
-  locked: LockedInsight[];
 }
 
 /** Options for `Insights.stock()`. */
@@ -4613,9 +4643,9 @@ export interface KpiSeries {
   /** Citation for the source filing. */
   sourceRef?: string;
   /** Set when the company has stopped reporting this metric. */
-  discontinued?: boolean;
+  discontinued?: boolean | null;
   /** Optional human-readable note about discontinuation. */
-  discontinuedNote?: string;
+  discontinuedNote?: string | null;
 }
 
 /** Full KPI payload for a company. Returned by `client.stocks.getKpis`. */
@@ -4658,12 +4688,7 @@ export interface KpiTypeEntry {
  * An ontology entity, as returned by `ontology.getPopularEntities()`. Address it by
  * `urlSlug` and label it with `displayName`.
  */
-export interface OntologyEntity {
-  /**
-   * Entity id as sent by the API.
-   * @deprecated Not a stable public identifier. Use `urlSlug` to refer to an entity.
-   */
-  id: string;
+export type OntologyEntity = {
   /** Human-readable name, e.g. `"Elon Musk"`. */
   displayName: string;
   /** Entity type, e.g. `"PERSON"`, `"COMPANY"`, `"PRODUCT_OR_SERVICE"`. */
@@ -4676,22 +4701,9 @@ export interface OntologyEntity {
   title?: string | null;
   /** A product's category. `null` for non-products. */
   category?: string | null;
-  /** Icon image URL, or `null` when none is assigned. */
-  iconUrl?: string | null;
   /** App Store id when the product has a tracked companion app. Omitted otherwise. */
   appId?: string | null;
-  /** @deprecated Never sent by the API. To refer to the entity, use `urlSlug`. */
-  entityId: string;
-  /** @deprecated Never sent by the API; read `displayName`. */
-  name: string;
-  [key: string]: unknown;
-}
-
-/**
- * The earlier name of {@link OntologyEntity}.
- * @deprecated Use `OntologyEntity`.
- */
-export type KBEntity = OntologyEntity;
+};
 
 
 // ── Trackers ────────────────────────────────────────────────
@@ -4776,7 +4788,7 @@ export interface TrackerTableRow {
   /** Optional category tag (e.g. `"HEDGE_FUND"`). */
   category: string | null;
   /** Optional canonical link to the entity behind the row (e.g. `"/institutions/Berkshire-Hathaway"`). */
-  url: string | null;
+  url?: string | null;
   /** Per-cell metric values; each carries its own label and unit. */
   metrics: TrackerMetricValue[];
   /** The stock symbol the row is about, when it is about one company. Absent otherwise. */
@@ -4802,7 +4814,7 @@ export interface TrackerTableRow {
  */
 export interface TrackerMetricValue {
   label: string;
-  value: unknown;
+  value?: unknown;
   unit?: string | null;
   trend?: string | null;
   /** Primary-source URL for this cell's value, when the tracker is citation-backed. */
@@ -5150,7 +5162,8 @@ export interface ScreenerSort {
  */
 export interface ScreenerPlan {
   universe?: "STOCK" | "ETF";
-  filters: ScreenerFilter[];
+  /** Absent on a curated screen that only sorts, such as "Top volume". */
+  filters?: ScreenerFilter[];
   sort?: ScreenerSort;
   /** Present on curated plans; ignored on execution. */
   intent?: string;
@@ -5605,7 +5618,7 @@ export interface PulseStockProducts {
   name: string;
   windowDays: number;
   /** Fraction, not a percent: -0.024 means -2.4 percent. */
-  priceChange7d?: number;
+  priceChange7d?: number | null;
   meta: PulseMeta;
   unpricedAttention: PulseUnpricedAttention[];
   products: PulseEntityRow[];
@@ -5700,17 +5713,10 @@ export interface EntityRelation {
   via?: EntityReference;
 }
 
-/**
- * The requested entity, or one of its related entities with its `relation`. Address it by
- * `urlSlug` and label it with `displayName`.
- */
+/** The entity you asked for. Address it by `urlSlug` and label it with `displayName`. */
 export interface EntityDetailRow {
-  /**
-   * Entity id as sent by the API.
-   * @deprecated Not a stable public identifier. Use `urlSlug` to refer to an entity.
-   */
+  /** Written `kb-person-65`. */
   id?: string;
-  iconUrl?: string | null;
   displayName: string;
   type: string;
   urlSlug?: string | null;
@@ -5722,6 +5728,22 @@ export interface EntityDetailRow {
   appId?: string;
   /** SEC company number, as ten-digit text. Companies only, when we hold one. */
   cik?: string;
+}
+
+/**
+ * An entity tied to the one you asked for, with the `relation` between them. Address it by
+ * `urlSlug` and label it with `displayName`.
+ */
+export interface RelatedEntity {
+  displayName: string;
+  type: string;
+  urlSlug?: string | null;
+  relatedStock?: string | null;
+  title?: string | null;
+  category?: string | null;
+  listingCoverage?: string;
+  listing?: string;
+  appId?: string;
   relation?: EntityRelation;
 }
 
@@ -5730,7 +5752,7 @@ export interface EntityDetail {
   description?: string;
   profile?: EntityProfile;
   latestMetrics: Partial<Record<string, number>>;
-  relatedEntities: EntityDetailRow[];
+  relatedEntities: RelatedEntity[];
 }
 
 export interface WhatChangedBlock {

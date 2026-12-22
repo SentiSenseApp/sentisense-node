@@ -1,11 +1,11 @@
 import { expect, expectTypeOf, it } from "vitest";
 import SentiSense from "../src/index.js";
 import type {
-  InsightPreviewResponse, InstitutionListResponse, PoliticianDirectoryResponse,
+  InstitutionListResponse, PoliticianDirectoryResponse,
   PreviewResponse, TrackerSnapshotResponse,
 } from "../src/index.js";
 
-type Envelope = PreviewResponse<unknown> | TrackerSnapshotResponse | InsightPreviewResponse
+type Envelope = PreviewResponse<unknown> | TrackerSnapshotResponse
   | InstitutionListResponse | PoliticianDirectoryResponse;
 
 it("preserves withheld paths, an empty list or an absent field", async () => {
@@ -27,6 +27,4 @@ it("accepts new reason strings and keeps null for full responses", () => {
   expectTypeOf<TrackerSnapshotResponse["previewReason"]>().toEqualTypeOf<typeof reasons[number]>();
   expectTypeOf<InstitutionListResponse["previewReason"]>().toEqualTypeOf<typeof reasons[number]>();
   expectTypeOf<PoliticianDirectoryResponse["previewReason"]>().toEqualTypeOf<typeof reasons[number]>();
-  expectTypeOf<InsightPreviewResponse["previewReason"]>().toMatchTypeOf<string>();
-  expectTypeOf<string>().toMatchTypeOf<InsightPreviewResponse["previewReason"]>();
 });

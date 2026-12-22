@@ -59,7 +59,7 @@ describe("detailed rows shareClasses", () => {
       expect(byTicker.get("GOOGL")?.shareClasses?.[1].ticker).toBe("GOOG");
       expect(byTicker.has("BRK.A")).toBe(false);
       expect(byTicker.get("AAPL")?.shareClasses).toBeUndefined();
-      expect(byTicker.get("AAPL")?.name).toBe("Apple");
+      expect(byTicker.get("AAPL")?.simpleName).toBe("Apple");
     },
   );
 });

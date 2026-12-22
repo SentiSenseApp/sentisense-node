@@ -1,5 +1,7 @@
 import type { APIClient } from "../client.js";
+import { publicId } from "../entityIds.js";
 import { pathSegment } from "../pathSegment.js";
+import { REMOVED_FIELDS, rowsWithoutRemoved, withoutRemoved } from "../removed.js";
 import type { EntityDetail, OntologyEntity } from "../types.js";
 
 /** Public entity types the search `type` filter accepts, and that come back on a hit. */
@@ -50,14 +52,21 @@ export class Ontology {
    * `urlSlug` with {@link searchEntities}.
    */
   async getEntity(entityId: string): Promise<EntityDetail> {
-    return this.client.get(
+    const detail = await this.client.get<EntityDetail>(
       `/api/v1/ontology/entities/${pathSegment("ontology.getEntity", "entityId", entityId)}`,
     );
+    withoutRemoved(detail?.entity, REMOVED_FIELDS.entity);
+    if (detail?.entity?.id !== undefined) detail.entity.id = publicId(detail.entity.id);
+    rowsWithoutRemoved(detail?.relatedEntities, REMOVED_FIELDS.entityRow);
+    return detail;
   }
 
   /** Get popular ontology entities for search suggestions. */
   async getPopularEntities(): Promise<OntologyEntity[]> {
-    return this.client.get("/api/v1/ontology/entities/popular");
+    return rowsWithoutRemoved(
+      await this.client.get<OntologyEntity[]>("/api/v1/ontology/entities/popular"),
+      REMOVED_FIELDS.entityRow,
+    );
   }
 
   /**
